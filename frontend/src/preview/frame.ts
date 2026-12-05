@@ -34,7 +34,16 @@ export interface Preview {
   destroy(): void;
 }
 
-export function mountPreview(host: HTMLElement, widget: LoadedWidget, initial: Settings, interactions?: InteractionView, onLoadEnd?: () => void): Preview {
+const documentTimeoutMs = 60_000;
+const replyTimeoutMs = 6_000;
+
+export function mountPreview(
+  host: HTMLElement,
+  widget: LoadedWidget,
+  initial: Settings,
+  interactions: InteractionView | undefined,
+  onStatus: (status: 'ready' | 'failed') => void,
+): Preview {
   const frame = document.createElement('iframe');
   frame.title = `${widget.bundle.definition.title} browser preview`;
   // Artwork controls may save files, while the frame keeps its opaque origin.
@@ -48,38 +57,33 @@ export function mountPreview(host: HTMLElement, widget: LoadedWidget, initial: S
   let interactionState: InteractionState | undefined;
   let interactionRevision = 0, actionSequence = 0, actionAck = 0;
   let timeout: ReturnType<typeof setTimeout>;
-  let loading = true;
 
-  const finishLoading = () => {
-    if (!loading) return;
-
-    loading = false;
-    onLoadEnd?.();
+  const destroy = () => {
+    disposed = true;
+    clearTimeout(timeout);
+    window.removeEventListener('message', receive);
+    frame.remove();
   };
 
   const fail = () => {
     if (disposed) return;
 
-    frame.remove(); clearTimeout(timeout);
-    const fallback = document.createElement('img');
-    fallback.src = new URL(widget.bundle.definition.thumbnail, widget.base).href;
-    fallback.alt = widget.bundle.definition.title;
-    const message = document.createElement('p'); message.className = 'preview-error';
-    message.textContent = widget.bundle.definition.exports.some(f => f.kind === 'template')
-      ? 'Preview unavailable. Valid QML can still be customized and exported.'
-      : 'Preview unavailable. Reload the widget to try again.';
+    destroy();
     host.style.removeProperty('min-height');
     host.style.removeProperty('width');
-    host.replaceChildren(fallback, message);
-    interactions?.unavailable('Preview unavailable. Reload to restore its controls.');
-    disposed = true; window.removeEventListener('message', receive);
-    finishLoading();
+    interactions?.unavailable('Preview controls are unavailable.');
+    onStatus('failed');
+  };
+
+  const waitForReply = () => {
+    clearTimeout(timeout);
+    timeout = setTimeout(fail, replyTimeoutMs);
   };
 
   const send = () => {
     if (!ready || disposed) return;
 
-    clearTimeout(timeout); timeout = setTimeout(fail, 6000);
+    waitForReply();
     frame.contentWindow?.postMessage({ channel: 'chaldea:preview', type: 'settings', token, sequence: ++sequence, settings }, '*');
   };
 
@@ -101,7 +105,7 @@ export function mountPreview(host: HTMLElement, widget: LoadedWidget, initial: S
     if (data.type === 'rendered' && sequence > 0 && data.sequence === sequence) {
       clearTimeout(timeout);
       frame.style.removeProperty('visibility');
-      finishLoading();
+      onStatus('ready');
     }
     if (data.type === 'error') fail();
     if (data.type === 'controls' && interactions && data.revision > interactionRevision && data.ack >= actionAck && data.ack <= actionSequence && validInteractionState(data.state)) {
@@ -122,11 +126,15 @@ export function mountPreview(host: HTMLElement, widget: LoadedWidget, initial: S
 
   window.addEventListener('message', receive);
   frame.addEventListener('load', () => {
-    if (!disposed) frame.contentWindow?.postMessage({ channel: 'chaldea:preview', type: 'init', token, externalControls: Boolean(interactions) }, '*');
+    if (disposed) return;
+
+    if (!ready) waitForReply();
+
+    frame.contentWindow?.postMessage({ channel: 'chaldea:preview', type: 'init', token, externalControls: Boolean(interactions) }, '*');
   });
   frame.addEventListener('error', fail);
-  host.replaceChildren(frame);
-  timeout = setTimeout(fail, 6000);
+  timeout = setTimeout(fail, documentTimeoutMs);
+  host.append(frame);
 
   return {
     update(next) { settings = next; send(); },
@@ -146,6 +154,6 @@ export function mountPreview(host: HTMLElement, widget: LoadedWidget, initial: S
 
       return actionSequence;
     },
-    destroy() { disposed = true; clearTimeout(timeout); window.removeEventListener('message', receive); frame.remove(); },
+    destroy,
   };
 }

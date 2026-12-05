@@ -233,7 +233,8 @@ main:focus { outline: none; }
 .slider-workbench .preview-viewport { min-height: 0; }
 .slider-workbench .preview-host { min-height: 300px; }
 .preview-loading { position: absolute; inset: 0; background: var(--ink); }
-.preview-error { padding: 16px; color: var(--paper); font-size: 13px; }
+.preview-error { display: grid; justify-items: start; gap: 12px; padding: 16px; background: var(--ink); color: var(--paper); font-size: 13px; }
+.preview-error .button { min-height: 44px; }
 .customize-panel { min-width: 0; background: var(--green); color: var(--ink); border-radius: 8px; padding: 0 12px 20px; color-scheme: light; }
 .customize-panel > header { display: flex; justify-content: space-between; align-items: center; min-height: 46px; background: var(--green); }
 .customize-panel h2 { font-size: 13px; letter-spacing: .18em; text-transform: uppercase; }

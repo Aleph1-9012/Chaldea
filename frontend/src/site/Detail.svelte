@@ -37,9 +37,17 @@
   let interactionHost = $state<HTMLDivElement>();
   let preview: Preview | undefined;
   let previewSettings: SettingValues = {};
-  let previewLoading = $state(true);
+  let previewState = $state<'loading' | 'ready' | 'failed'>('loading');
+  const previewLoading = $derived(previewState === 'loading');
   let mounted = $state(false);
   let interactions: ReturnType<typeof interactionControls> | undefined;
+
+  function startPreview(): void {
+    preview?.destroy();
+    previewState = 'loading';
+    interactions?.unavailable('Connecting preview controls…');
+    preview = mountPreview(host, widget, previewSettings, interactions, status => { previewState = status; });
+  }
 
   function commit(values: SettingValues): void {
     proposed = values;
@@ -80,9 +88,7 @@
     // Canvas/WebGL startup must not block the page reveal. Settings and output
     // are already usable; keep the existing loader until the preview is ready.
     untrack(() => {
-      if (preview) return;
-
-      preview = mountPreview(host, widget, previewSettings, interactions, () => { previewLoading = false; });
+      if (!preview) startPreview();
     });
   });
 </script>
@@ -112,7 +118,15 @@
       <section class="preview-stage" aria-label="Live widget preview">
         <header><span>Live preview</span><small>Browser demo</small></header>
         <div class="preview-viewport" class:loading={previewLoading} style:background-color={definition.id === 'interactive-art-sea-turtle' ? proposed.background === 'White' ? '#fff' : '#fefbf4' : undefined}>
-          <div class="preview-host" aria-busy={previewLoading} bind:this={host}></div>
+          <div class="preview-host" aria-busy={previewLoading} bind:this={host}>
+            {#if previewState === 'failed'}
+              <img src={new URL(definition.thumbnail, widget.base).href} alt={definition.title} />
+              <div class="preview-error">
+                <p role="status">{native ? 'Preview unavailable. You can still customize and download the QML.' : 'Preview unavailable.'}</p>
+                <button class="button" type="button" onclick={startPreview}>Retry preview</button>
+              </div>
+            {/if}
+          </div>
           {#if previewLoading}
             <div class="preview-loading" role="status"><ModuleLoader /><span class="sr-only">Loading live preview…</span></div>
           {/if}

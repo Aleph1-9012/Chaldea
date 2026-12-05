@@ -40,7 +40,7 @@ The runtime reports body height through the authenticated channel, and the paren
 
 `schemas/preview-host.schema.json` defines parent messages. The runtime generator embeds its AJV validator into a classic script for opaque frames. `schemas/preview-controls.schema.json` defines snapshots received by the app. Snapshot acknowledgments keep live updates from overwriting pending edits; keyed sidebar controls preserve focus and text selection. Focus requests carry their action sequence so an earlier action cannot interrupt a later edit. Previews can advertise an Escape action to retain that shortcut while sidebar controls have focus.
 
-A six-second load/render timeout replaces the frame with a thumbnail. Independently valid QML stays available. Previews are owner-maintained browser demonstrations; their animation does not establish native integration. Creator uploads would require a separate credential-free preview origin and additional review and resource controls.
+The frame has up to 60 seconds to load its document and resources. After the load event, the host allows six seconds for a reply to initialization or a settings update. On failure, the widget page shows its thumbnail and a Retry preview button. Retrying starts a fresh frame with the current settings. Independently valid QML stays available. Previews are owner-maintained browser demonstrations; their animation does not establish native integration. Creator uploads would require a separate credential-free preview origin and additional review and resource controls.
 
 ## Launch boundaries
 
