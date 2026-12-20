@@ -130,15 +130,16 @@
         const r = canvas.getBoundingClientRect();
         width = Math.max(1, r.width);
         height = Math.max(80, r.height);
-        const dpr = Math.min(2, devicePixelRatio || 1);
-        canvas.width = Math.round(width * dpr);
-        canvas.height = Math.round(height * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const dpr = window.ChaldeaPreview.pixelRatio(width, height);
+        canvas.width = Math.max(1, Math.round(width * dpr));
+        canvas.height = Math.max(1, Math.round(height * dpr));
+        ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
         draw();
     }
 
     const sizeObserver = new ResizeObserver(resize);
     sizeObserver.observe(canvas);
+    const stopWatchingPixelRatio = window.ChaldeaPreview.watchPixelRatio(resize);
     const intersection = new IntersectionObserver(entries => {
         visible = entries[0].isIntersecting;
 
@@ -210,6 +211,7 @@
     window.addEventListener('pagehide', () => {
         stop();
         sizeObserver.disconnect();
+        stopWatchingPixelRatio();
         intersection.disconnect();
         disconnect();
         document.removeEventListener('visibilitychange', visibility);

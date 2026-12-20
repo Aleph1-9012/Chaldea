@@ -21,7 +21,7 @@
         if (!context)
             return;
 
-        context.setTransform(2, 0, 0, 2, 0, 0);
+        context.setTransform(canvas.width / 252, 0, 0, canvas.height / 252, 0, 0);
         context.clearRect(0, 0, 252, 252);
         context.fillStyle = '#090909';
         context.fillRect(0, 0, 252, 252);
@@ -177,6 +177,7 @@
     }
 
     preference.addEventListener('change', render);
+    window.ChaldeaPreview.watchCanvas(canvas, draw, 3);
     render();
     // First render does not depend on the optional design-control helper.
     window.ChaldeaPreview.connect(settings => {

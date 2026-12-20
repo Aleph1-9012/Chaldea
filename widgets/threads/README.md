@@ -1,0 +1,31 @@
+# Threads
+
+Open [Threads in the library](https://chaldea.vercel.app/?page=library&family=Threads) to try and download the widgets. Each download includes a native export, a launcher, usage instructions and the 0BSD license. Keep the three downloads in separate directories.
+
+- [File Map](file-map/README.md) opens the home directory, maps real entries and lets you navigate, filter names and inspect files.
+- [Search Trails](search-trails/README.md) searches local filenames and folder names and groups results by location.
+- [Audio Routing](audio-routing/README.md) controls the output, volume and mute state of individual playback streams through a PulseAudio-compatible server.
+
+All three open without a title bar or header. File Map and Search Trails show their controls when you click empty space in the graph. Audio Routing keeps the selected route, waveform and mute control below the cables.
+
+The browser versions use built-in examples. Only the downloaded widgets access local files or audio services. Visual settings from the customizer apply to both versions.
+
+The original HTML studies use the second and fourth clips in [the motion reference](https://x.com/jaydbuild/status/2130347723991998523). Each preview has a black background. The two maps share their field texture, layout and preview settings code. Each keeps its own graph geometry and transitions.
+
+## Native files
+
+All three include the same launcher, button and asynchronous process wrapper from `_shared/qml/`. File Map and Search Trails share field interactions and drawing functions. File Map carries a local panel override so its Open action reveals the file in the desktop file manager. Search Trails keeps the original Open action. Each widget owns its template, desktop data source and README. The browser and native variants keep separate rendering adapters.
+
+The Wayland launcher requests the [bottom layer](https://quickshell.org/docs/v0.3.0/types/Quickshell.Wayland/WlrLayershell/) with on-demand keyboard focus and zero exclusive zone. File Map sits on the left, Search Trails in the center and Audio Routing on the right. Other Qt platforms use frameless tool windows that request a position below normal windows.
+
+## Verification
+
+Generated with the shared Chaldea generator. All three launchers loaded on Quickshell 0.3.2 with Qt 6.12.1 offscreen and software rendering in private XDG directories. Qt 6 qmllint passed. Chromium checked the desktop and 390 px layouts and compared every default download with the exported files.
+
+| Widget | Verified revision | Isolated checks |
+| --- | --- | --- |
+| File Map | `e30e2a3280e148c17d77c7b63daacf302931eeac0cccadafa83c06b3ee5f6cf5` | Header-free launch, full-size graph, controls on demand, navigation, rotation, file details, symbolic links, hidden names, filtering, paging, invalid path recovery, narrow width and file reveal |
+| Search Trails | `4df5e40fcd256b4e9b825b7454323a1cb6a962bcd0d21d34597188f43196b671` | Header-free launch, recursive name search, grouped results, hidden paths, changing scope, empty results, file details and keyboard navigation |
+| Audio Routing | `7bc9f6998894f19631a8cc26b9494d197d7df39683ebb2ab8fdea80b3edd8846` | Four playback streams, three virtual sinks in a private PipeWire Pulse session, output hotplug, external volume and mute changes, cable drag, disconnected startup and narrow width |
+
+An isolated Wayland protocol fixture recorded all three launchers requesting the bottom layer, expected anchors, on-demand keyboard focus and no reserved workspace. Actual stacking on a live compositor was not tested. File Map’s Open button was tested with a private D-Bus service and a temporary file with spaces, punctuation and accented characters. It requested selection via [ShowItems](https://www.freedesktop.org/wiki/Specifications/file-manager-interface/) and passed only the containing directory to a test opener if the service was missing or returned an error. The desktop tests loaded real home-directory metadata, playback streams and outputs. File-manager selection was not visually inspected in the live session. Dragging from a thread, its endpoints and the app label was verified with virtual outputs in a private PipeWire session. The checks also covered shared outputs, releasing away from a target and pressing Escape to cancel.

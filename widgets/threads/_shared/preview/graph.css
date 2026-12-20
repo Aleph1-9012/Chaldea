@@ -1,0 +1,293 @@
+/* SPDX-License-Identifier: 0BSD */
+#chaldea-loom .loom-panel {
+  grid-area: 1 / 1;
+  width: max(62.222cqw, min(412px, 93cqw));
+  container-type: inline-size;
+  color: #f3f3f8;
+  font: 400 14px var(--loom-face);
+}
+#chaldea-loom .loom-panel :where(*) {
+  box-sizing: border-box;
+}
+#chaldea-loom .loom-panel [hidden] {
+  display: none !important;
+}
+#chaldea-loom .loom-panel button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+#chaldea-loom .loom-panel button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+#chaldea-loom .loom-panel svg {
+  display: block;
+  width: 2.42cqw;
+  height: 2.42cqw;
+  min-width: 12px;
+  min-height: 12px;
+  stroke: currentColor;
+  stroke-width: 1.46;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+#chaldea-loom .loom-field {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 728 / 756;
+  background: #010103;
+  overflow: hidden;
+  border-radius: 1.74cqw;
+  isolation: isolate;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+}
+#chaldea-loom .loom-field.is-grabbing {
+  cursor: grabbing;
+}
+#chaldea-loom .loom-field canvas,
+#chaldea-loom .loom-names {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#chaldea-loom .loom-names,
+#chaldea-loom .loom-speck {
+  pointer-events: none;
+}
+#chaldea-loom .loom-field .loom-tag {
+  position: absolute;
+  width: max-content;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  line-height: 1.2;
+  font-size: max(10.5px, 2.52cqw);
+  letter-spacing: -0.03em;
+  gap: 1.16cqw;
+  white-space: nowrap;
+  color: #d7d6d9;
+  border-radius: 1cqw;
+  padding: 0.6cqw 1cqw;
+  touch-action: none;
+  transition:
+    background-color 0.14s,
+    color 0.14s;
+}
+#chaldea-loom .loom-tag span {
+  color: #858589;
+  font-size: 0.84em;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5cqw;
+  letter-spacing: 0;
+}
+#chaldea-loom .loom-tag span svg {
+  width: 1.73cqw;
+  height: 1.73cqw;
+  min-width: 8px;
+  min-height: 8px;
+}
+#chaldea-loom .loom-names .loom-tag.is-lit {
+  color: #fff;
+  background: #171719eb;
+  box-shadow: 0 0 0 1px #ffffff21;
+}
+#chaldea-loom .loom-names .loom-tag[aria-pressed='true'] {
+  background: #211d16;
+  color: #ffdfaa;
+  box-shadow: 0 0 0 1px #edbc724d;
+}
+#chaldea-loom .loom-tag[aria-pressed='true'] span {
+  color: #dbb888;
+}
+#chaldea-loom .loom-names .loom-tag.is-main {
+  color: #f9f9fc;
+  font-size: max(14px, 3.7cqw);
+  letter-spacing: -0.045em;
+}
+#chaldea-loom .loom-names .loom-tag.is-main::before {
+  content: '';
+  position: absolute;
+  inset: 0 -3px;
+  background: #010103e8;
+  z-index: -1;
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+#chaldea-loom .loom-names .loom-tag.is-main span {
+  font-size: 0.56em;
+}
+#chaldea-loom .loom-controls {
+  position: absolute;
+  right: 2cqw;
+  bottom: 2cqw;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  max-width: 96%;
+  padding: 2px;
+  border: 1px solid #ffffff14;
+  border-radius: 6px;
+  color: #bbb9c2;
+  background: #141416ed;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+#chaldea-loom .loom-field:not(.is-grabbing):is(.shows-controls, :has(:focus-visible), :focus-visible) .loom-controls {
+  opacity: 1;
+  pointer-events: auto;
+}
+#chaldea-loom .loom-zoom {
+  display: flex;
+  border-left: 1px solid #ffffff14;
+}
+#chaldea-loom .loom-controls button {
+  width: clamp(24px, 7cqw, 36px);
+  height: clamp(24px, 7cqw, 36px);
+  border-radius: 4px;
+}
+#chaldea-loom .loom-list {
+  z-index: 2;
+}
+#chaldea-loom .loom-return {
+  position: absolute;
+  left: 2.2cqw;
+  top: 2.2cqw;
+  width: 7cqw;
+  height: 7cqw;
+  color: #a9a8ac;
+  background: #1b1b1dee;
+  border-radius: 50%;
+}
+#chaldea-loom .loom-panel .loom-controls button:enabled:hover,
+#chaldea-loom .loom-return:hover {
+  background-color: #ffffff15;
+  color: #fff;
+}
+#chaldea-loom .loom-result {
+  position: absolute;
+  max-width: 58%;
+  padding: 1.34cqw 1.9cqw;
+  color: #eeeef1;
+  font: 400 max(10px, 2.18cqw)/1.36 var(--loom-face);
+  border: 1px solid #ffffff18;
+  border-radius: 1.6cqw;
+  background: #141416f2;
+  text-align: left;
+  overflow-wrap: anywhere;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+#chaldea-loom .loom-result small {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.87em;
+  color: #aba8b2;
+}
+#chaldea-loom .loom-result.is-pinned {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 88%;
+  padding: 1.75cqw 2.55cqw;
+  text-align: center;
+  background: #141416fa;
+  border-color: #edbc7235;
+  box-shadow: 0 4px 20px #0006;
+}
+#chaldea-loom .loom-result.is-pinned::before {
+  content: '';
+  align-self: center;
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffcb79;
+  box-shadow: 0 0 8px #ffb63a42;
+}
+#chaldea-loom .loom-result.is-pinned small {
+  margin-top: 0;
+  color: #c2bbb2;
+}
+#chaldea-loom .loom-list {
+  position: absolute;
+  inset: 0;
+  padding: 3.3cqw;
+  background: #0d0e11fa;
+  cursor: auto;
+  overflow: auto;
+  touch-action: pan-y;
+  font: 400 max(12px, 2.9cqw)/1.3 var(--loom-face);
+}
+#chaldea-loom .loom-list > div:first-child {
+  display: flex;
+  gap: 2cqw;
+  padding-bottom: 2cqw;
+  align-items: center;
+}
+#chaldea-loom .loom-list input {
+  background: #1e1f22;
+  color: #f2f2f4;
+  border: 1px solid #ffffff22;
+  border-radius: 7px;
+  flex: 1;
+  font: inherit;
+  width: 80%;
+  padding: 2cqw;
+}
+#chaldea-loom .loom-list > div:first-child button {
+  font-size: 4cqw;
+  width: 8cqw;
+  height: 8cqw;
+}
+#chaldea-loom .loom-matches button {
+  padding: 2.2cqw 1.6cqw;
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  border-bottom: 1px solid #ffffff12;
+}
+#chaldea-loom .loom-matches button:hover {
+  background: #ffffff0f;
+}
+#chaldea-loom .loom-matches span {
+  color: #89968e;
+}
+@container (max-width:395px) {
+  #chaldea-loom .loom-field .loom-tag {
+    font-size: 10px;
+    gap: 3px;
+  }
+}
+@media (pointer: coarse) {
+  #chaldea-loom .loom-controls button {
+    height: 31px;
+  }
+  #chaldea-loom .loom-tag::after {
+    position: absolute;
+    inset: -6px;
+    content: '';
+  }
+}

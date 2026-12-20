@@ -17,12 +17,19 @@ interface ThumbnailFrame {
 
 // Capture the widget itself when its preview page includes extra space or demo controls.
 const frames = new Map<string, ThumbnailFrame>([
-  ['glyphs-branch-grammar', { selector: '.tr-screen', viewportWidth: 800, padding: 0 }],
-  ['glyphs-oblique-ligatures', { selector: '.tr-screen', viewportWidth: 800, padding: 0 }],
-  ['glyphs-radical-exchange', { selector: '.tr-screen', viewportWidth: 800, padding: 0 }],
+  ['storage-drive', { selector: '.cs-storage', viewportWidth: 800, padding: 20 }],
+  ['threads-file-map', { selector: '.loom-stage', viewportWidth: 736, padding: 0 }],
+  ['threads-search-trails', { selector: '.loom-stage', viewportWidth: 736, padding: 0 }],
+  ['threads-audio-routing', { selector: '.loom-stage', viewportWidth: 736, padding: 0 }],
   ['quick-notes-console', { selector: '#ts-notes-c', viewportWidth: 800, padding: 20 }],
   ['interactive-art-fish-murmuration', { selector: 'canvas', viewportWidth: 968, padding: 64, background: { r: 3, g: 3, b: 3, a: 1 } }],
   ['interactive-art-sea-turtle', { selector: 'canvas', viewportWidth: 1280, canvasWidth: 1280, pixelWidth: 3200, padding: 0, background: { r: 254, g: 251, b: 244, a: 1 } }],
+]);
+
+const familyFrames = new Map<string, ThumbnailFrame>([
+  ['Glyphs', { selector: '.tr-screen, .ts-screen', viewportWidth: 800, padding: 0 }],
+  ['Interactive art', { selector: 'canvas', viewportWidth: 800, padding: 0 }],
+  ['Player', { selector: '.ps-surface', viewportWidth: 800, padding: 20, background: { r: 8, g: 8, b: 8, a: 1 } }],
 ]);
 
 const local = await readCatalog(resolve(repository, 'build/content'));
@@ -51,7 +58,13 @@ for (const entry of selected) {
 
 if (!captures.length) process.exit(0);
 
-const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ?? (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined), args: ['--no-sandbox'] });
+// The narrowest glyph screens need nearly six source pixels per CSS pixel.
+// Some Chromium builds ignore a context-only scale for canvas rendering.
+const captureDensity = 6;
+const browser = await chromium.launch({
+  executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ?? (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
+  args: ['--no-sandbox', `--force-device-scale-factor=${captureDensity}`],
+});
 
 try {
   for (const { source, item } of captures) {
@@ -63,13 +76,10 @@ try {
     const width = Math.min(800, 500 * ratio);
     const height = width / ratio;
     const artwork = item.category === 'Interactive art';
-    const frame: ThumbnailFrame | undefined = frames.get(item.id) ?? (artwork
-      ? { selector: 'canvas', viewportWidth: 800, padding: 0 }
-      : item.category === 'Player' ? { selector: '.ps-surface', viewportWidth: 800, padding: 20, background: { r: 8, g: 8, b: 8, a: 1 } } : undefined);
-    // Render compact canvases at the capture resolution instead of enlarging their pixels.
-    const pixelWidth = frame?.pixelWidth ?? (ratio >= 1.59 ? 2000 : 1320);
-    const density = pixelWidth / (frame?.canvasWidth ?? width);
-    const page = await browser.newPage({ viewport: { width: frame?.viewportWidth ?? 800, height: 500 }, deviceScaleFactor: density, reducedMotion: 'reduce' });
+    const frame = frames.get(item.id) ?? familyFrames.get(item.category);
+    // Cover the widest one- and two-column cards on a 3x display.
+    const pixelWidth = frame?.pixelWidth ?? (ratio >= 1.59 ? 3000 : 2000);
+    const page = await browser.newPage({ viewport: { width: frame?.viewportWidth ?? 800, height: 500 }, deviceScaleFactor: captureDensity, reducedMotion: 'reduce' });
     const preview = new URL(bundle.definition.preview, new URL('.', new URL(item.bundleUrl, base)));
     await page.goto(preview.href);
 
@@ -96,7 +106,7 @@ try {
       await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
     });
 
-    let clip = { x: (800 - width) / 2, y: (500 - height) / 2, width, height, scale: density };
+    let clip = { x: (800 - width) / 2, y: (500 - height) / 2, width, height };
 
     if (frame) {
       const bounds = await page.locator(frame.selector).boundingBox();
@@ -113,12 +123,17 @@ try {
         document.body.style.transform = `translate(${Math.max(0, -x)}px, ${Math.max(0, -y)}px)`;
       }, { x, y });
 
-      clip = { x: Math.max(0, x), y: Math.max(0, y), width: frameWidth, height: frameHeight, scale: pixelWidth / frameWidth };
+      clip = { x: Math.max(0, x), y: Math.max(0, y), width: frameWidth, height: frameHeight };
     }
+
+    const density = await page.evaluate(() => window.devicePixelRatio);
+    const scale = pixelWidth / (clip.width * density);
+
+    if (scale > 1) throw new Error(`${item.id}: browser density ${density}x is too low for a ${pixelWidth}px capture.`);
 
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setDefaultBackgroundColorOverride', { color: frame?.background ?? (artwork ? { r: 8, g: 8, b: 8, a: 1 } : { r: 25, g: 27, b: 29, a: 1 }) });
-    const { data } = await cdp.send('Page.captureScreenshot', { format: 'webp', quality: 95, captureBeyondViewport: true, clip });
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'webp', quality: 95, captureBeyondViewport: true, clip: { ...clip, scale } });
     const destination = await writeThumbnail(source, Buffer.from(data, 'base64'));
 
     console.log(`Captured ${relative(repository, destination)}`);

@@ -25,14 +25,17 @@
   }
 
   function paint() {
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const { width, height } = canvas.getBoundingClientRect();
 
     if (!width || !height) return;
 
-    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
+    const ratio = preview?.pixelRatio(width, height) ?? Math.min(window.devicePixelRatio || 1, 2);
+    const pixelWidth = Math.max(1, Math.round(width * ratio));
+    const pixelHeight = Math.max(1, Math.round(height * ratio));
+
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
     }
 
     context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
@@ -122,6 +125,7 @@
     schedule();
   });
   new ResizeObserver(paint).observe(canvas);
+  preview?.watchPixelRatio(paint);
   preview?.connect(settings => {
     speed = settings.speed;
     paint();

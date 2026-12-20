@@ -5,7 +5,6 @@
   const Motion = window.SeaTurtleMotion;
   const { CROP, REFERENCE_SCALE, PAPER, FOCAL, LIMBS, boneCount, toLocal, skinVertex } = Motion;
   const SHARPEN = .6;
-  const MAX_PIXEL_RATIO = 3;
   const MAX_SCENE_PIXELS = 16e6;
   const BACKGROUNDS = { Cream: [254 / 255, 251 / 255, 244 / 255], White: [1, 1, 1] };
 
@@ -294,26 +293,22 @@
       }, 140);
     }
 
-    // Takes the canvas's exact device pixels when the browser reports them, so its buffer is never
-    // resampled on the way to the screen.
-    function layout(devicePixels) {
-      const box = canvas.getBoundingClientRect();
-      const nextWidth = box.width;
-      const nextHeight = box.height;
+    function layout() {
+      const { width: nextWidth, height: nextHeight } = canvas.getBoundingClientRect();
 
       if (!nextWidth || !nextHeight) return;
 
-      const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
-      const exact = devicePixels && Math.abs(devicePixels.inlineSize - nextWidth * ratio) <= 1 && Math.abs(devicePixels.blockSize - nextHeight * ratio) <= 1;
-
+      const density = window.ChaldeaPreview?.pixelRatio(nextWidth, nextHeight)
+        ?? Math.min(window.devicePixelRatio || 1, 3);
+      const ratio = Math.min(density, textureLimit / Math.max(nextWidth, nextHeight));
       const sizeWidth = compactSize ? Math.min(nextWidth, 640) : nextWidth;
       const sizeHeight = compactSize ? Math.max(300, sizeWidth * 5 / 8) : nextHeight;
       scene.layout(nextWidth, nextHeight, sizeWidth, sizeHeight);
       width = scene.width;
       height = scene.height;
       scale = scene.scale;
-      const pixelWidth = exact ? devicePixels.inlineSize : Math.round(width * ratio);
-      const pixelHeight = exact ? devicePixels.blockSize : Math.round(height * ratio);
+      const pixelWidth = Math.max(1, Math.round(width * ratio));
+      const pixelHeight = Math.max(1, Math.round(height * ratio));
 
       if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
         canvas.width = pixelWidth;
@@ -364,11 +359,16 @@
 
     // Without WebGL2 the painted turtle still shows, without the flipper motion.
     function drawFlat(context) {
-      const ratio = canvas.width / width;
+      const scaleX = canvas.width / width;
+      const scaleY = canvas.height / height;
       const fit = bodyPixels() * 1.14 / CROP.width;
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.clearRect(0, 0, canvas.width, canvas.height);
-      context.setTransform(ratio * fit, 0, 0, ratio * fit, ratio * (width - CROP.width * fit) / 2, ratio * (height - CROP.height * fit) / 2);
+      context.setTransform(
+        scaleX * fit, 0, 0, scaleY * fit,
+        scaleX * (width - CROP.width * fit) / 2,
+        scaleY * (height - CROP.height * fit) / 2,
+      );
 
       for (const { box, surface } of parts) context.drawImage(surface, box.x, box.y, box.width, box.height);
     }

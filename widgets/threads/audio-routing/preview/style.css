@@ -1,0 +1,369 @@
+/* SPDX-License-Identifier: 0BSD */
+#patch-audio {
+  --pa-ink: #eeecee;
+  --pa-dim: #a19ba5;
+  --pa-gold: #ffca7a;
+  box-sizing: border-box;
+  width: min(100%, 434px);
+  overflow: hidden;
+  border-radius: 8px;
+  background: #000;
+  color: var(--pa-ink);
+  color-scheme: dark;
+  font: 400 13px/1.35 var(--loom-face);
+}
+
+#patch-audio *,
+#patch-audio *::before,
+#patch-audio *::after {
+  box-sizing: border-box;
+}
+#patch-audio button {
+  font: inherit;
+  color: inherit;
+}
+#patch-audio button:focus-visible,
+#patch-audio input:focus-visible {
+  outline: 1px solid var(--pa-gold);
+  outline-offset: 3px;
+}
+
+#patch-audio .pa-graph {
+  position: relative;
+  height: clamp(298px, 80cqw, 374px);
+  isolation: isolate;
+  user-select: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#patch-audio .pa-graph[data-wire] {
+  cursor: grab;
+}
+#patch-audio .pa-graph[data-dragging],
+#patch-audio .pa-graph[data-dragging] button {
+  cursor: grabbing;
+}
+
+#patch-audio .pa-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#patch-audio .pa-column {
+  position: absolute;
+  inset-block: 0;
+  width: 38%;
+  pointer-events: none;
+}
+
+#patch-audio .pa-streams {
+  left: 0;
+}
+#patch-audio .pa-outputs {
+  right: 0;
+}
+
+#patch-audio .pa-caption {
+  position: absolute;
+  top: 14px;
+  color: #a09ba4;
+  font:
+    400 10.5px/1.4 ui-monospace,
+    monospace;
+  letter-spacing: 0.04em;
+}
+
+#patch-audio .pa-streams .pa-caption {
+  left: 13px;
+}
+#patch-audio .pa-outputs .pa-caption {
+  right: 13px;
+}
+
+#patch-audio .pa-node {
+  position: absolute;
+  top: var(--pa-y);
+  width: 100%;
+  min-height: 54px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #d7d1dc;
+  text-align: start;
+  pointer-events: auto;
+  user-select: none;
+}
+
+#patch-audio .pa-streams .pa-node {
+  touch-action: none;
+}
+#patch-audio .pa-node:focus-visible {
+  outline-offset: -5px;
+}
+
+#patch-audio .pa-node-label {
+  position: absolute;
+  top: calc(50% - 36px);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: max-content;
+  padding: 1px 3px;
+  border-radius: 3px;
+  color: inherit;
+  font-size: 12px;
+  line-height: 17px;
+  white-space: nowrap;
+  transition:
+    color 0.17s,
+    background-color 0.17s;
+  text-shadow:
+    0 1px 4px #030204,
+    0 0 10px #030204;
+}
+
+#patch-audio .pa-streams .pa-node-label {
+  right: min(calc(100% - 65px), calc(100% - var(--pa-x) - 9px));
+}
+#patch-audio .pa-outputs .pa-node-label {
+  left: min(calc(100% - 114px), calc(var(--pa-x) - 9px));
+}
+#patch-audio .pa-streams .pa-node[data-muted] .pa-node-label::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  background:
+    linear-gradient(45deg, transparent 43%, currentColor 45% 55%, transparent 57%),
+    linear-gradient(-45deg, transparent 43%, currentColor 45% 55%, transparent 57%);
+  opacity: 0.82;
+}
+
+#patch-audio .pa-node {
+  transition: color 0.22s;
+}
+#patch-audio .pa-node[data-muted] {
+  color: #948c9d;
+}
+#patch-audio:not([data-hovering-stream]) .pa-node[aria-pressed='true'],
+#patch-audio .pa-node[data-preview] {
+  color: var(--pa-gold);
+}
+#patch-audio[data-tracing] .pa-node:not([data-preview]) {
+  color: #938e9b;
+}
+#patch-audio[data-tracing] .pa-node[data-preview] {
+  color: #ffe1a7;
+}
+#patch-audio .pa-node:focus-visible .pa-node-label,
+#patch-audio .pa-outputs .pa-node[data-target] .pa-node-label {
+  background: #332617;
+  color: #ffda9f;
+}
+
+#patch-audio .pa-anchor {
+  position: absolute;
+  top: 50%;
+  left: var(--pa-x);
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+#patch-audio .pa-node svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  opacity: 0.75;
+}
+
+#patch-audio .pa-controls {
+  display: grid;
+  grid-template-columns: 1fr 36px;
+  gap: 6px 13px;
+  align-items: center;
+  padding: 12px 14px 10px;
+  border-top: 1px solid #28242b;
+  background: #100e12;
+}
+
+#patch-audio .pa-control-meta {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+}
+
+#patch-audio .pa-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 7px;
+  min-width: 0;
+  color: var(--pa-ink);
+  font-size: 13px;
+  font-weight: 530;
+}
+
+#patch-audio .pa-destination,
+#patch-audio .pa-arrow {
+  color: var(--pa-dim);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+#patch-audio .pa-percent {
+  color: var(--pa-gold);
+  font:
+    400 11px/1.4 ui-monospace,
+    monospace;
+  min-width: 4ch;
+  text-align: right;
+}
+
+#patch-audio .pa-fader {
+  position: relative;
+  height: 36px;
+  min-width: 0;
+}
+
+#patch-audio .pa-wave,
+#patch-audio .pa-volume {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+#patch-audio .pa-volume {
+  touch-action: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: ew-resize;
+  appearance: none;
+}
+
+#patch-audio .pa-volume::-webkit-slider-thumb {
+  appearance: none;
+  width: 2px;
+  height: 30px;
+  background: transparent;
+}
+
+#patch-audio .pa-volume::-moz-range-thumb {
+  width: 2px;
+  height: 30px;
+  background: transparent;
+  border: 0;
+}
+#patch-audio .pa-volume::-moz-range-track {
+  background: transparent;
+}
+
+@media (forced-colors: active) {
+  #patch-audio .pa-wave {
+    visibility: hidden;
+  }
+  #patch-audio .pa-volume,
+  #patch-audio .pa-volume::-webkit-slider-thumb {
+    appearance: auto;
+  }
+  #patch-audio .pa-volume::-moz-range-thumb {
+    background: Highlight;
+  }
+}
+
+#patch-audio .pa-mute {
+  display: grid;
+  width: 36px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #343037;
+  border-radius: 5px;
+  background: #19161b;
+  color: #cec5d2;
+  transition:
+    color 0.18s,
+    background 0.18s,
+    border-color 0.18s;
+}
+
+#patch-audio .pa-mute:hover {
+  background: #27212b;
+}
+#patch-audio .pa-mute[aria-pressed='true'] {
+  border-color: #76583e;
+  color: var(--pa-gold);
+}
+#patch-audio .pa-mute svg {
+  width: 14px;
+  height: 14px;
+}
+#patch-audio .pa-mute .pa-mute-slash,
+#patch-audio .pa-mute[aria-pressed='true'] .pa-sound {
+  display: none;
+}
+#patch-audio .pa-mute[aria-pressed='true'] .pa-mute-slash {
+  display: inline;
+}
+
+#patch-audio .pa-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  #patch-audio .pa-controls {
+    grid-template-columns: 1fr 44px;
+  }
+  #patch-audio .pa-mute {
+    width: 44px;
+    height: 44px;
+  }
+  #patch-audio .pa-fader {
+    height: 44px;
+  }
+}
+
+@container (max-width: 350px) {
+  #patch-audio .pa-controls {
+    padding: 10px 11px 7px;
+  }
+  #patch-audio .pa-node-label {
+    font-size: 11px;
+  }
+  #patch-audio .pa-outputs .pa-node-label {
+    left: min(calc(100% - 105px), calc(var(--pa-x) - 9px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #patch-audio .pa-node,
+  #patch-audio .pa-node-label,
+  #patch-audio .pa-mute {
+    transition: none;
+  }
+}
+#chaldea-loom {
+  --stage-floor: 526px;
+}
+#chaldea-loom .loom-patch {
+  display: grid;
+  justify-items: center;
+  grid-area: 1 / 1;
+  width: max(62.222cqw, min(412px, 93cqw));
+  container-type: inline-size;
+}

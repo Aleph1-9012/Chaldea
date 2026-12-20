@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>File Map</title>
+  <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="graph.css">
+</head>
+<body data-preview-width="736">
+<div id="chaldea-loom">
+  <div class="loom-stage">
+    <section class="loom-panel" id="loom-files" aria-label="File Map">
+      <div class="loom-field" tabindex="0" aria-label="Interactive graph">
+        <canvas class="loom-speck" aria-hidden="true"></canvas>
+        <canvas class="loom-threads" aria-label="Connected groups" role="img"></canvas>
+        <div class="loom-names"></div>
+        <div class="loom-controls">
+          <button class="loom-key cursor-interaction" data-step="-1" aria-label="Previous example" type="button">
+            <svg viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></svg>
+          </button>
+          <button class="loom-key cursor-interaction" data-step="1" aria-label="Next example" type="button">
+            <svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg>
+          </button>
+          <button class="loom-link cursor-interaction" type="button" aria-label="Show related items">
+            <svg viewBox="0 0 24 24"><path d="m9 15 6-6m-4.5-2 3.4-3.5a4.7 4.7 0 0 1 6.6 6.6L17 13.5m-3.5 3.4-3.4 3.6a4.7 4.7 0 0 1-6.6-6.6l3.4-3.5"/></svg>
+          </button>
+          <div class="loom-zoom">
+            <button class="cursor-interaction" type="button" aria-label="Zoom in">
+              <svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg>
+            </button>
+            <button class="cursor-interaction" type="button" aria-label="Zoom out">
+              <svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg>
+            </button>
+            <button class="cursor-interaction" type="button" aria-label="Fit graph">
+              <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+            </button>
+          </div>
+        </div>
+        <button class="loom-return cursor-interaction" aria-label="Back to previous graph" type="button" hidden>
+          <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        </button>
+        <div class="loom-result" hidden></div>
+        <div class="loom-list" hidden>
+          <div><input type="search" autocomplete="off" aria-label="Filter list" spellcheck="false"><button class="cursor-interaction" aria-label="Close list" type="button">×</button></div>
+          <div class="loom-matches"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<script src="../preview-runtime.js"></script>
+<script src="graph.js"></script>
+<script src="adapter.js"></script>
+</body>
+</html>

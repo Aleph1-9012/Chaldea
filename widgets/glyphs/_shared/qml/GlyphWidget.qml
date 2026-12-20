@@ -246,7 +246,6 @@ Rectangle {
         }
     }
     Rectangle {
-        id: curtain
         objectName: "unlockCurtain"
         z: 10
         width: parent.width; height: parent.height

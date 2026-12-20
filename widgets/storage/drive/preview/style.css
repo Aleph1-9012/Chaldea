@@ -1,0 +1,140 @@
+/* SPDX-License-Identifier: 0BSD */
+html { color-scheme: dark; }
+body { margin: 0; background: transparent; }
+#chaldea-storage-study{display:grid;justify-items:center;max-width:calc(var(--storage-width,550px) + 10px);margin-inline:auto;padding:16px 5px 20px;box-sizing:border-box}
+#chaldea-storage-study .cs-storage{color-scheme:dark;--cs-bg:#141517;--cs-fg:#f2f2f1;--cs-low:#a3a4a9;--cs-dim:#95969c;--cs-line:#343538;--cs-blue:#97bdfe;--cs-mono:"IBM Plex Mono","DejaVu Sans Mono",monospace;box-sizing:border-box;width:min(100%,var(--storage-width,550px));border:1px solid #414247;border-radius:14px;overflow:hidden;background:var(--cs-bg);color:var(--cs-fg);font:400 13px/1.35 Inter,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 5px 14px #0002;text-align:left;container-type:inline-size}
+#chaldea-storage-study *{box-sizing:border-box}
+#chaldea-storage-study [hidden]{display:none!important}
+#chaldea-storage-study button,#chaldea-storage-study select {font:inherit;cursor:var(--cursor-interaction,pointer);border-radius:0}
+#chaldea-storage-study button:focus-visible,#chaldea-storage-study select:focus-visible,#chaldea-storage-study input:focus-visible{outline:2px solid var(--cs-blue);outline-offset:2px}
+#chaldea-storage-study .cs-storage{--cs-gutter:28px;--cs-section:20px;--cs-header-inset:20px;--cs-meta-gap:16px;--cs-key-width:68px;--cs-axis-gap:14px;--cs-legend-pad:6px}
+#chaldea-storage-study .cs-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#chaldea-storage-study .cs-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--cs-meta-gap) 12px;padding:var(--cs-header-inset) var(--cs-gutter) var(--cs-section)}
+#chaldea-storage-study h2{margin:0;overflow-wrap:anywhere;letter-spacing:-.025em;font:500 15px/1.3 Inter,Arial,sans-serif;color:var(--cs-fg)}
+#chaldea-storage-study .cs-device{position:relative;display:flex;align-items:center;justify-self:end;color:#d0d0d4}
+#chaldea-storage-study .cs-device select{appearance:none;color:inherit;background:#202124;border:1px solid #38393c;border-radius:5px;padding:6px 24px;min-height:30px;font:500 11px/1.25 var(--cs-mono)}
+#chaldea-storage-study .cs-drive-dot{position:absolute;left:9px;width:5px;height:5px;border-radius:50%;background:#b5c0bb;pointer-events:none}
+#chaldea-storage-study .cs-caret{position:absolute;right:9px;width:5px;height:5px;transform:translateY(-1px) rotate(45deg);border-right:1px solid #b0b1b4;border-bottom:1px solid #b0b1b4;pointer-events:none}
+#chaldea-storage-study .cs-summary{min-width:0;align-self:start}
+#chaldea-storage-study .cs-total{display:flex;align-items:baseline;gap:7px;line-height:1}
+#chaldea-storage-study .cs-total strong{font:500 clamp(36px,8.5cqw,48px)/.98 Inter,Arial,sans-serif;letter-spacing:-.072em;font-variant-numeric:tabular-nums}
+#chaldea-storage-study .cs-total > span{font:400 20px/1 Inter,Arial,sans-serif;color:#c2c3c6;letter-spacing:-.04em}
+#chaldea-storage-study .cs-total strong[data-target]{display:inline-grid;font-variant-numeric:tabular-nums;text-align:right}
+#chaldea-storage-study .cs-total strong[data-target]::before{content:attr(data-target);visibility:hidden;grid-area:1/1}
+#chaldea-storage-study .cs-total strong[data-target] [data-used]{grid-area:1/1}
+#chaldea-storage-study .cs-denominator{color:var(--cs-low);margin:6px 0 0;font-size:12px}
+#chaldea-storage-study .cs-mount{display:grid;align-self:start;justify-items:end;gap:4px;font:400 11px/1.3 var(--cs-mono);color:var(--cs-low)}
+#chaldea-storage-study .cs-mount span:first-child{color:#e4e5e7}
+#chaldea-storage-study .cs-present,#chaldea-storage-study .cs-past{padding-inline:var(--cs-gutter)}
+@container(min-width:440px){
+  #chaldea-storage-study .cs-summary{
+    display:flex;align-items:baseline;gap:12px;
+  }
+  #chaldea-storage-study .cs-mount{align-self:center}
+}
+#chaldea-storage-study .cs-capfield{position:relative;overflow:hidden;border-radius:6px;background:#07090d}
+#chaldea-storage-study .cs-present{
+  --cs-fade:170ms cubic-bezier(.215,.61,.355,1);
+  --cs-travel:260ms cubic-bezier(.2,.8,.2,1);
+}
+#chaldea-storage-study .cs-segments{position:absolute;inset:0;pointer-events:none}
+#chaldea-storage-study .cs-segments span{position:absolute;inset-block:0;overflow:hidden;transition:background-color var(--cs-fade)}
+#chaldea-storage-study .cs-segments[data-inspecting] span{background-color:rgb(6 8 11 / 52%)}
+#chaldea-storage-study .cs-segments[data-inspecting] [data-lit]{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+#chaldea-storage-study .cs-segments span::after{
+  content:"";position:absolute;bottom:3px;left:50%;width:min(16px,100%);height:2px;border-radius:1px;
+  background:var(--ink);opacity:0;transform:translateX(-50%) scaleX(.45);
+  transition:opacity var(--cs-fade),transform var(--cs-fade);
+}
+#chaldea-storage-study .cs-segments [data-pinned]:not([data-lit])::after{opacity:1;transform:translateX(-50%) scaleX(1)}
+#chaldea-storage-study .cs-scan{position:absolute;inset:0;pointer-events:none;--cs-front:0%}
+#chaldea-storage-study .cs-scan canvas{height:100%;clip-path:inset(0 0 0 var(--cs-front))}
+#chaldea-storage-study .cs-scan::after{
+  content:"";position:absolute;inset-block:0;left:var(--cs-front);width:14px;transform:translateX(-100%);
+  border-right:1px solid #ccedff;background:linear-gradient(90deg,transparent,rgb(161 215 255 / 25%));
+}
+#chaldea-storage-study canvas{display:block;width:100%}
+#chaldea-storage-study .cs-capacity{height:clamp(108px,28cqw,170px);touch-action:pan-y;cursor:var(--cursor-interaction,pointer)}
+#chaldea-storage-study .cs-marker{
+  position:relative;pointer-events:none;top:3px;height:2px;opacity:0;border-radius:1px;
+  transition:left var(--cs-travel),width var(--cs-travel),opacity var(--cs-fade),background-color var(--cs-fade);
+}
+#chaldea-storage-study .cs-marker[data-visible]{opacity:1}
+#chaldea-storage-study .cs-inspector{
+  display:flex;align-items:center;gap:9px;min-height:50px;border-bottom:1px solid #303135;
+  color:var(--cs-fg);font:400 12px/1.4 var(--cs-mono);
+}
+#chaldea-storage-study .cs-detail-icon{flex:none;width:16px;height:16px}
+#chaldea-storage-study .cs-path{display:flex;flex:1;min-width:0}
+#chaldea-storage-study .cs-path span,#chaldea-storage-study .cs-group-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chaldea-storage-study [data-detail-prefix]{color:var(--cs-dim);flex-shrink:2}
+#chaldea-storage-study [data-detail-name]{flex-shrink:0;max-width:100%}
+#chaldea-storage-study .cs-inspector strong{font-weight:500;white-space:nowrap}
+#chaldea-storage-study [data-detail-share]{color:var(--cs-low);font-size:11px;white-space:nowrap}
+#chaldea-storage-study [data-detail-share]::after{content:" of drive"}
+#chaldea-storage-study .cs-history-scale{display:flex;justify-content:space-between;color:var(--cs-dim);font:400 10px/1.4 var(--cs-mono)}
+#chaldea-storage-study .cs-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 18px;margin:11px calc(-1 * var(--cs-legend-pad)) 14px}
+#chaldea-storage-study .cs-legend button{
+  background:transparent;color:var(--cs-fg);border:0;border-radius:5px;min-width:0;
+  display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;text-align:left;
+  gap:7px;padding:9px var(--cs-legend-pad);font-size:12px;letter-spacing:-.018em;
+  transition:background-color var(--cs-fade),color var(--cs-fade);
+}
+#chaldea-storage-study .cs-legend button[aria-pressed="true"]{background:#202124}
+#chaldea-storage-study .cs-legend button[data-lit]{background:#292a2d}
+#chaldea-storage-study .cs-legend i{flex:none;width:10px;height:10px;display:inline-block;background:radial-gradient(circle,var(--ink) 51%,transparent 57%) 0 0/3.2px 3.2px}
+#chaldea-storage-study .cs-legend .cs-group-size{font:400 10px/1.3 var(--cs-mono);white-space:nowrap;color:#b5b6ba;justify-self:end}
+#chaldea-storage-study .cs-delta{display:flex;align-items:baseline;gap:8px;border-top:1px solid #303135;padding:12px 0;color:#bebfc4;font:400 11px/1.4 var(--cs-mono)}
+#chaldea-storage-study .cs-delta{justify-content:space-between}
+#chaldea-storage-study .cs-delta strong{font-weight:500;color:#eeeef0}
+#chaldea-storage-study .cs-footer{padding:12px var(--cs-gutter);border-top:1px solid var(--cs-line);background:#17181b}
+#chaldea-storage-study .cs-views{display:flex;gap:1px;border:1px solid #38393d;background:#111214;border-radius:6px;padding:2px}
+#chaldea-storage-study .cs-views button,#chaldea-storage-study .cs-rescan{color:#b8b9bd;background:transparent;border:0;border-radius:4px;font-size:12px;line-height:1.2;padding:7px 11px}
+#chaldea-storage-study .cs-views button[aria-pressed="true"]{color:white;background:#333438}
+#chaldea-storage-study .cs-rescan{display:flex;gap:6px;align-items:center;padding-inline:6px;margin-inline-end:-6px}
+#chaldea-storage-study .cs-rescan:hover{color:var(--cs-fg);background:#27282b}
+#chaldea-storage-study .cs-rescan[aria-disabled="true"]{opacity:.7;cursor:default}
+#chaldea-storage-study .cs-rescan span:first-child{font-size:16px;line-height:1}
+#chaldea-storage-study .cs-timeline-top{display:grid;grid-template-columns:var(--cs-key-width) 1fr;gap:var(--cs-axis-gap);font:400 10px/1.3 var(--cs-mono);color:var(--cs-low);margin-bottom:8px}
+#chaldea-storage-study .cs-date-rail{position:relative;height:15px}
+#chaldea-storage-study .cs-timeline-top>span{white-space:nowrap}
+#chaldea-storage-study .cs-timeline-top output{position:absolute;left:clamp(21px,var(--cs-position),calc(100% - 21px));transform:translateX(-50%);color:var(--cs-blue);white-space:nowrap}
+#chaldea-storage-study .cs-past:has(#cs-storage-day:focus-visible) [data-date]{text-decoration:underline;text-underline-offset:2px}
+#chaldea-storage-study .cs-hist-body{display:grid;grid-template-columns:var(--cs-key-width) minmax(0,1fr);gap:var(--cs-axis-gap)}
+#chaldea-storage-study .cs-hist-labels{display:grid;grid-template-rows:repeat(6,1fr)}
+#chaldea-storage-study .cs-hist-labels div{display:flex;flex-direction:column;justify-content:center;color:#d8d9dd;font:400 11px/1.2 Inter,Arial,sans-serif}
+#chaldea-storage-study .cs-hist-labels small{font:400 10px/1.15 var(--cs-mono);color:var(--cs-low);margin-top:2px}
+#chaldea-storage-study .cs-hist-control{min-width:0;position:relative;overflow:hidden}
+#chaldea-storage-study .cs-hist-control::after{
+  content:"";position:absolute;inset-block:0;pointer-events:none;
+  left:min(var(--cs-position),calc(100% - var(--cs-hairline)));
+  width:var(--cs-hairline);background:var(--cs-blue);box-shadow:0 0 0 1px #090b0f;
+}
+#chaldea-storage-study .cs-history{height:228px}
+#chaldea-storage-study .cs-hist-control input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+#chaldea-storage-study .cs-history-scale{margin:6px 0 14px calc(var(--cs-key-width) + var(--cs-axis-gap))}
+#chaldea-storage-study .cs-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#chaldea-storage-study{container-type:inline-size}
+@container(max-width:510px){
+  #chaldea-storage-study .cs-storage{--cs-gutter:22px}
+  #chaldea-storage-study .cs-legend{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}
+}
+@container(max-width:439px){
+  #chaldea-storage-study [data-detail-share]::after{content:none}
+  #chaldea-storage-study .cs-inspector{font-size:11px;gap:7px;min-height:46px}
+}
+@container(max-width:365px){
+  #chaldea-storage-study .cs-storage{--cs-gutter:16px;--cs-header-inset:14px;--cs-section:16px;--cs-meta-gap:10px;--cs-key-width:55px;--cs-axis-gap:9px;--cs-legend-pad:4px}
+  #chaldea-storage-study .cs-legend{row-gap:0;column-gap:16px;margin-bottom:8px}
+  #chaldea-storage-study .cs-legend button{grid-template-columns:10px minmax(0,1fr);align-content:center;gap:2px 7px;padding-block:5px}
+  #chaldea-storage-study .cs-legend .cs-group-size{grid-column:2;justify-self:start;font-size:11px}
+  #chaldea-storage-study .cs-history{height:204px}
+  #chaldea-storage-study .cs-inspector{gap:6px}
+  #chaldea-storage-study .cs-footer{padding-block:8px}
+}
+@media(pointer:coarse){
+  #chaldea-storage-study .cs-device select,#chaldea-storage-study .cs-views button,#chaldea-storage-study .cs-rescan,#chaldea-storage-study .cs-legend button{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+  #chaldea-storage-study .cs-present{--cs-fade:0s linear;--cs-travel:0s linear}
+}

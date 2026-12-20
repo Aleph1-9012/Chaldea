@@ -162,16 +162,13 @@
     paused = motion.matches || frozen || !sea.animated;
     schedule();
   });
-  const resizes = new ResizeObserver(([entry]) => {
-    sea.layout(entry.devicePixelContentBoxSize?.[0]);
+  function resize() {
+    sea.layout();
     sea.paint();
-  });
-
-  try {
-    resizes.observe(canvas, { box: 'device-pixel-content-box' });
-  } catch {
-    resizes.observe(canvas);
   }
+
+  new ResizeObserver(resize).observe(canvas);
+  preview?.watchPixelRatio(resize);
 
   preview?.connect(settings => {
     speed = settings.speed;

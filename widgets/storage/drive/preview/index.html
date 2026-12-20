@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Drive storage</title><link rel="stylesheet" href="style.css"></head>
+<body data-preview-width="560">
+<div id="chaldea-storage-study">
+  <section class="cs-storage" aria-label="Drive storage design, sample data">
+    <header class="cs-top">
+      <h2>Drive storage</h2>
+      <label class="cs-device">
+        <i class="cs-drive-dot" aria-hidden="true"></i>
+        <select aria-label="Sample drive"><option value="home">Home SSD</option><option value="archive">Archive SSD</option></select>
+        <i class="cs-caret" aria-hidden="true"></i>
+      </label>
+      <div class="cs-summary">
+        <div class="cs-total"><strong><span data-used>318.4</span></strong><span>GB</span></div>
+        <div class="cs-denominator" data-denominator>used of 512 GB</div>
+      </div>
+      <div class="cs-mount"><span data-mount>/home</span><span data-caption>Sample drive</span></div>
+    </header>
+    <div class="cs-present">
+      <div class="cs-capfield">
+        <canvas class="cs-capacity" tabindex="-1" role="img" aria-label="Storage capacity by group"></canvas>
+        <div class="cs-segments" aria-hidden="true"></div>
+        <div class="cs-scan" aria-hidden="true" hidden><canvas></canvas></div>
+      </div>
+      <div class="cs-marker" aria-hidden="true"></div>
+      <div class="cs-inspector">
+        <canvas class="cs-detail-icon" aria-hidden="true"></canvas>
+        <span class="cs-path"><span data-detail-prefix></span><span data-detail-name>Available</span></span>
+        <strong data-detail-size>193.6 GB</strong>
+        <span data-detail-share>37.8%</span>
+      </div>
+      <div class="cs-legend" role="group" aria-label="Inspect storage groups"></div>
+    </div>
+    <div class="cs-past" hidden>
+      <div class="cs-timeline-top"><span>Daily usage</span><div class="cs-date-rail"><output data-date for="cs-storage-day">18 Nov</output></div></div>
+      <div class="cs-hist-body">
+        <div class="cs-hist-labels"></div>
+        <div class="cs-hist-control">
+          <canvas class="cs-history" role="img" aria-label="30 days of disk usage by group. Brighter bands hold more data."></canvas>
+          <input id="cs-storage-day" type="range" min="0" max="29" value="29" step="1" aria-label="Inspect a day in storage history">
+        </div>
+      </div>
+      <div class="cs-history-scale"><span>20 Oct</span><span>03 Nov</span><span>18 Nov</span></div>
+      <div class="cs-delta"><span>Since 20 Oct</span><strong data-delta></strong></div>
+    </div>
+    <footer class="cs-footer">
+      <div class="cs-views" role="group" aria-label="Storage view">
+        <button type="button" data-view="capacity" aria-pressed="true">Capacity</button>
+        <button type="button" data-view="history" aria-pressed="false">History</button>
+      </div>
+      <button type="button" class="cs-rescan"><span aria-hidden="true">↻</span> <span data-scan-label>Rescan</span></button>
+      <span class="cs-sr" role="status" data-status></span>
+    </footer>
+  </section>
+</div>
+<script src="../assets/StorageArt.js"></script>
+<script src="../preview-runtime.js"></script>
+<script src="adapter.js"></script>
+</body></html>

@@ -64,7 +64,66 @@
     }
   }
 
+  // Keep narrow strokes smooth at 1x and bound memory for full-width artwork.
+  function pixelRatio(width, height, minimum = 2) {
+    const w = Math.max(1, width);
+    const h = Math.max(1, height);
+    const density = Math.max(minimum, window.devicePixelRatio || 1);
+
+    return Math.min(density, 4096 / Math.max(w, h), Math.sqrt(8 * 1024 * 1024 / (w * h)));
+  }
+
+  // Changing displays or browser zoom can leave the CSS box unchanged.
+  function watchPixelRatio(resize) {
+    let resolution;
+
+    function listen() {
+      resolution = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+      resolution.addEventListener('change', changed, { once: true });
+    }
+
+    function changed() {
+      listen();
+      resize();
+    }
+
+    listen();
+
+    return () => resolution.removeEventListener('change', changed);
+  }
+
+  function watchCanvas(canvas, draw, minimum = 2) {
+    function resize() {
+      const { width, height } = canvas.getBoundingClientRect();
+
+      if (!width || !height) return;
+
+      const density = pixelRatio(width, height, minimum);
+      const pixelsWide = Math.ceil(width * density);
+      const pixelsHigh = Math.ceil(height * density);
+
+      if (canvas.width === pixelsWide && canvas.height === pixelsHigh) return;
+
+      canvas.width = pixelsWide;
+      canvas.height = pixelsHigh;
+      draw();
+    }
+
+    const observer = new ResizeObserver(resize);
+    const stop = watchPixelRatio(resize);
+    observer.observe(canvas);
+    resize();
+
+    return () => {
+      observer.disconnect();
+      stop();
+    };
+  }
+
   window.ChaldeaPreview = {
+    pixelRatio,
+    watchPixelRatio,
+    watchCanvas,
     controlsChanged() { publishControls(); },
     connect(render, interactions) {
       let token = null;

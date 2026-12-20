@@ -1,0 +1,128 @@
+{
+  "id": "threads-file-map",
+  "title": "File Map",
+  "summary": "Explore your folders as a rotating map, filter entries and inspect files on your Linux desktop.",
+  "category": "Threads",
+  "tags": [
+    "files",
+    "graph",
+    "folders",
+    "dotfiles",
+    "qml"
+  ],
+  "status": "published",
+  "preview": "preview/index.html",
+  "thumbnail": "thumbnail.webp",
+  "usage": "README.md",
+  "settings": [
+    {
+      "key": "grain",
+      "label": "Stardust",
+      "type": "number",
+      "default": 100,
+      "min": 0,
+      "max": 140,
+      "step": 1,
+      "group": "Appearance"
+    },
+    {
+      "key": "strength",
+      "label": "Strand brightness",
+      "type": "number",
+      "default": 100,
+      "min": 60,
+      "max": 175,
+      "step": 1,
+      "group": "Appearance"
+    },
+    {
+      "key": "motion",
+      "label": "Ambient motion",
+      "type": "boolean",
+      "default": true,
+      "group": "Appearance"
+    }
+  ],
+  "publicFiles": [
+    {
+      "source": "preview/index.html",
+      "path": "preview/index.html"
+    },
+    {
+      "source": "preview/stage.css",
+      "path": "preview/stage.css"
+    },
+    {
+      "source": "preview/graph.css",
+      "path": "preview/graph.css"
+    },
+    {
+      "source": "preview/graph.js",
+      "path": "preview/graph.js"
+    },
+    {
+      "source": "preview/adapter.js",
+      "path": "preview/adapter.js"
+    },
+    {
+      "source": "thumbnail.webp",
+      "path": "thumbnail.webp"
+    },
+    {
+      "source": "LICENSE",
+      "path": "LICENSE"
+    }
+  ],
+  "exports": [
+    {
+      "source": "qml/Widget.qml.tmpl",
+      "path": "Widget.qml",
+      "kind": "template"
+    },
+    {
+      "source": "qml/shell.qml",
+      "path": "shell.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/MapPanel.qml",
+      "path": "MapPanel.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/ThreadField.qml",
+      "path": "ThreadField.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/ThreadArt.js",
+      "path": "ThreadArt.js",
+      "kind": "file"
+    },
+    {
+      "source": "qml/ThreadButton.qml",
+      "path": "ThreadButton.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/ThreadWorker.qml",
+      "path": "ThreadWorker.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/folders.py",
+      "path": "folders.py",
+      "kind": "file"
+    },
+    {
+      "source": "README.md",
+      "path": "README.md",
+      "kind": "file"
+    },
+    {
+      "source": "LICENSE",
+      "path": "LICENSE",
+      "kind": "file"
+    }
+  ]
+}

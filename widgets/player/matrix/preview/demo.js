@@ -16,6 +16,8 @@
     const design = { artwork: true, strongFrames: false };
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const announcement = root.querySelector('[data-announcement]');
+    const matrix = root.querySelector('[data-matrix]');
+    const matrixContext = matrix.getContext('2d');
     const art = document.createElement('canvas');
     art.width = 640;
     art.height = 640;
@@ -171,14 +173,22 @@
         drawMatrix();
     }
 
-    function drawMatrix(scramble = 0) {
-        const canvas = root.querySelector('[data-matrix]');
+    function resizeMatrix() {
+        const { width } = matrix.getBoundingClientRect();
+        const size = Math.max(640, Math.ceil(width * window.ChaldeaPreview.pixelRatio(width, width)));
 
-        if (!canvas)
+        if (matrix.width === size && matrix.height === size)
             return;
 
-        const c = canvas.getContext('2d');
+        matrix.width = size;
+        matrix.height = size;
+        drawMatrix();
+    }
+
+    function drawMatrix(scramble = 0) {
+        const c = matrixContext;
         const pixels = ac.getImageData(0, 0, 640, 640).data;
+        c.setTransform(matrix.width / 640, 0, 0, matrix.height / 640, 0, 0);
         c.fillStyle = '#090909';
         c.fillRect(0, 0, 640, 640);
         c.font = '18px monospace';
@@ -413,6 +423,10 @@
 
     renderLibraries();
     renderArt();
+    resizeMatrix();
+    const matrixObserver = new ResizeObserver(resizeMatrix);
+    matrixObserver.observe(matrix);
+    window.ChaldeaPreview.watchPixelRatio(resizeMatrix);
     render();
     announcement.textContent = '';
     window.ChaldeaPreview.connect(settings => {

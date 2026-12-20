@@ -2,7 +2,7 @@
 
 <html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'" http-equiv="Content-Security-Policy"/>
-<title>Tsugumori / Magnetic powder</title><style>html{color-scheme:dark}body{margin:0;display:flow-root;background:#080808;color:#e4e2dc;font:400 12px/1.5 "JetBrains Mono","DejaVu Sans Mono",monospace}body>*{box-sizing:border-box}button,input,select{font:inherit}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #e4e2dc;outline-offset:3px}.viz-row{display:flex;flex-wrap:wrap;gap:8px;padding:12px}.btn{background:#151515;color:#ddd;border:1px solid #555;padding:8px 10px;cursor:pointer}.btn[aria-pressed=true]{background:#cc1515;border-color:#cc1515;color:#080808}.text-small{font-size:11px;padding:0 12px}[hidden]{display:none!important}</style>
+<title>Tsugumori / Magnetic powder</title><style>html{color-scheme:dark}body{margin:0;display:flow-root;background:#080808;color:#e4e2dc;font:400 12px/1.5 "JetBrains Mono","DejaVu Sans Mono",monospace}body>*{box-sizing:border-box}button,input,select{font:inherit}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #e4e2dc;outline-offset:3px}.btn{background:#151515;color:#ddd;border:1px solid #555;padding:8px 10px;cursor:pointer}.btn[aria-pressed=true]{background:#cc1515;border-color:#cc1515;color:#080808}[hidden]{display:none!important}</style>
 <style>
 /* The hosted surface fills the frame; standalone sizing remains intrinsic. */
 html[data-preview-hosted] #tsugumori-eight-studies { min-height: 100vh; }
@@ -25,12 +25,8 @@ html[data-preview-hosted] #tsugumori-eight-studies canvas { width: 100%; height:
 #tsugumori-eight-studies button:hover:not(:disabled)::before, #tsugumori-eight-studies button[aria-pressed="true"]::before { transform:scaleX(1); }
 #tsugumori-eight-studies button[aria-pressed="true"] { border-color:var(--eight-red); }
 #tsugumori-eight-studies button:disabled { opacity:.4; cursor:default; }
-#tsugumori-eight-studies .eight-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
-#tsugumori-eight-studies .eight-nav button { text-align:left; font-size:11px; padding:9px 8px; letter-spacing:.2px; }
-#tsugumori-eight-studies .eight-nav small { color:inherit; font-size:11px; opacity:.65; margin-right:5px; }
 #tsugumori-eight-studies .eight-heading { display:flex; gap:12px; align-items:baseline; justify-content:space-between; margin-top:20px; }
 #tsugumori-eight-studies h2 { font-size:16px; line-height:1.5; letter-spacing:2.5px; font-weight:400; margin:0; }
-#tsugumori-eight-studies .eight-index { color:var(--eight-red); font-size:11px; white-space:nowrap; }
 #tsugumori-eight-studies canvas { display:block; width:100%; height:410px; touch-action:none; cursor:crosshair; }
 #tsugumori-eight-studies .eight-controls { display:flex; flex-wrap:wrap; gap:10px 12px; align-items:end; border-top:1px solid #372323; padding-top:14px; }
 #tsugumori-eight-studies .eight-controls label { display:flex; flex-direction:column; gap:5px; min-width:115px; flex:1 1 126px; max-width:220px; color:var(--eight-dim); font-size:11px; letter-spacing:.5px; }
@@ -45,7 +41,6 @@ html[data-preview-hosted] #tsugumori-eight-studies canvas { width: 100%; height:
 @media(max-width:520px) {
   #tsugumori-eight-studies .eight-shell { padding:16px 13px; }
   #tsugumori-eight-studies .eight-brand { letter-spacing:1px; }
-  #tsugumori-eight-studies .eight-nav { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #tsugumori-eight-studies h2 { font-size:14px; letter-spacing:1.7px; }
   #tsugumori-eight-studies canvas { height:390px; }
   #tsugumori-eight-studies .eight-controls label { max-width:none; flex-basis:115px; }

@@ -1,0 +1,122 @@
+{
+  "id": "threads-audio-routing",
+  "title": "Audio Routing",
+  "summary": "Route live playback streams between outputs and control each app\u2019s volume and mute state.",
+  "category": "Threads",
+  "tags": [
+    "audio",
+    "routing",
+    "volume",
+    "mixer",
+    "qml"
+  ],
+  "status": "published",
+  "preview": "preview/index.html",
+  "thumbnail": "thumbnail.webp",
+  "usage": "README.md",
+  "settings": [
+    {
+      "key": "density",
+      "label": "Thread density",
+      "type": "number",
+      "default": 120,
+      "min": 50,
+      "max": 170,
+      "step": 5,
+      "group": "Appearance"
+    },
+    {
+      "key": "speed",
+      "label": "Signal speed",
+      "type": "number",
+      "default": 120,
+      "min": 50,
+      "max": 170,
+      "step": 5,
+      "group": "Appearance"
+    },
+    {
+      "key": "grain",
+      "label": "Stardust",
+      "type": "number",
+      "default": 95,
+      "min": 0,
+      "max": 150,
+      "step": 5,
+      "group": "Appearance"
+    }
+  ],
+  "publicFiles": [
+    {
+      "source": "preview/index.html",
+      "path": "preview/index.html"
+    },
+    {
+      "source": "preview/stage.css",
+      "path": "preview/stage.css"
+    },
+    {
+      "source": "preview/style.css",
+      "path": "preview/style.css"
+    },
+    {
+      "source": "preview/adapter.js",
+      "path": "preview/adapter.js"
+    },
+    {
+      "source": "thumbnail.webp",
+      "path": "thumbnail.webp"
+    },
+    {
+      "source": "LICENSE",
+      "path": "LICENSE"
+    }
+  ],
+  "exports": [
+    {
+      "source": "qml/Widget.qml.tmpl",
+      "path": "Widget.qml",
+      "kind": "template"
+    },
+    {
+      "source": "qml/shell.qml",
+      "path": "shell.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/AudioData.qml",
+      "path": "AudioData.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/AudioArt.js",
+      "path": "AudioArt.js",
+      "kind": "file"
+    },
+    {
+      "source": "qml/ThreadButton.qml",
+      "path": "ThreadButton.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/ThreadWorker.qml",
+      "path": "ThreadWorker.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/audio.py",
+      "path": "audio.py",
+      "kind": "file"
+    },
+    {
+      "source": "README.md",
+      "path": "README.md",
+      "kind": "file"
+    },
+    {
+      "source": "LICENSE",
+      "path": "LICENSE",
+      "kind": "file"
+    }
+  ]
+}

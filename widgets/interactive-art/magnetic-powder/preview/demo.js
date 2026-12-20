@@ -256,10 +256,10 @@
         const r = canvas.getBoundingClientRect();
         W = Math.max(1, r.width);
         H = Math.max(1, r.height);
-        const ratio = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.round(W * ratio);
-        canvas.height = Math.round(H * ratio);
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        const ratio = window.ChaldeaPreview.pixelRatio(W, H);
+        canvas.width = Math.max(1, Math.round(W * ratio));
+        canvas.height = Math.max(1, Math.round(H * ratio));
+        ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
         draw();
     }
 
@@ -282,6 +282,8 @@
         new ResizeObserver(resize).observe(canvas);
     else
         window.addEventListener('resize', resize);
+
+    window.ChaldeaPreview.watchPixelRatio(resize);
 
     media.addEventListener('change', () => {
         if (media.matches) {

@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: 0BSD */
+#chaldea-loom #loom-search .trail-back {
+  width: auto;
+  height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 12px;
+  color: #d7d6d9;
+  background: #161619;
+  border: 1px solid #38383d;
+  border-radius: 6px;
+}
+#chaldea-loom #loom-search .trail-back:hover {
+  background: #242429;
+  color: #fff;
+}
+#chaldea-loom #loom-search .loom-list input {
+  min-width: 0;
+}
+#chaldea-loom .loom-names .loom-tag.is-node {
+  color: #eeeef4;
+  background: #17171af5;
+  font-size: max(10.5px, 2cqw);
+  letter-spacing: -0.02em;
+  flex-direction: column;
+  align-items: end;
+  gap: 2px;
+  padding: 1.1cqw 1.6cqw;
+  border: 1px solid #ffffff14;
+}
+#chaldea-loom .loom-names .loom-tag.is-node span {
+  font-size: 0.83em;
+  color: #a0a0a6;
+}
+#chaldea-loom .loom-names .loom-tag.is-node::before {
+  display: none;
+}
+#chaldea-loom .loom-tag.is-group {
+  background:
+    linear-gradient(#aaa, #aaa) left top,
+    linear-gradient(#aaa, #aaa) left top,
+    linear-gradient(#aaa, #aaa) right top,
+    linear-gradient(#aaa, #aaa) right top,
+    linear-gradient(#aaa, #aaa) left bottom,
+    linear-gradient(#aaa, #aaa) left bottom,
+    linear-gradient(#aaa, #aaa) right bottom,
+    linear-gradient(#aaa, #aaa) right bottom;
+  background-size:
+    7px 1px,
+    1px 7px;
+  background-repeat: no-repeat;
+  border-radius: 0;
+  padding: 1.15cqw 1.85cqw;
+}
+@container (max-width:395px) {
+  #chaldea-loom .loom-field .loom-tag {
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "id": "threads-search-trails",
+  "title": "Search Trails",
+  "summary": "Explore local searches as connected groups and follow matches to their files.",
+  "category": "Threads",
+  "tags": [
+    "search",
+    "history",
+    "graph",
+    "connections",
+    "qml"
+  ],
+  "status": "published",
+  "preview": "preview/index.html",
+  "thumbnail": "thumbnail.webp",
+  "usage": "README.md",
+  "settings": [
+    {
+      "key": "grain",
+      "label": "Stardust",
+      "type": "number",
+      "default": 100,
+      "min": 0,
+      "max": 140,
+      "step": 1,
+      "group": "Appearance"
+    },
+    {
+      "key": "density",
+      "label": "Thread density",
+      "type": "number",
+      "default": 140,
+      "min": 100,
+      "max": 200,
+      "step": 5,
+      "group": "Appearance"
+    },
+    {
+      "key": "strength",
+      "label": "Strand brightness",
+      "type": "number",
+      "default": 100,
+      "min": 60,
+      "max": 175,
+      "step": 1,
+      "group": "Appearance"
+    },
+    {
+      "key": "motion",
+      "label": "Ambient motion",
+      "type": "boolean",
+      "default": true,
+      "group": "Appearance"
+    }
+  ],
+  "publicFiles": [
+    {
+      "source": "preview/index.html",
+      "path": "preview/index.html"
+    },
+    {
+      "source": "preview/stage.css",
+      "path": "preview/stage.css"
+    },
+    {
+      "source": "preview/graph.css",
+      "path": "preview/graph.css"
+    },
+    {
+      "source": "preview/style.css",
+      "path": "preview/style.css"
+    },
+    {
+      "source": "preview/graph.js",
+      "path": "preview/graph.js"
+    },
+    {
+      "source": "preview/adapter.js",
+      "path": "preview/adapter.js"
+    },
+    {
+      "source": "thumbnail.webp",
+      "path": "thumbnail.webp"
+    },
+    {
+      "source": "LICENSE",
+      "path": "LICENSE"
+    }
+  ],
+  "exports": [
+    {
+      "source": "qml/Widget.qml.tmpl",
+      "path": "Widget.qml",
+      "kind": "template"
+    },
+    {
+      "source": "qml/shell.qml",
+      "path": "shell.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/MapPanel.qml",
+      "path": "MapPanel.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/ThreadField.qml",
+      "path": "ThreadField.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/ThreadArt.js",
+      "path": "ThreadArt.js",
+      "kind": "file"
+    },
+    {
+      "source": "qml/ThreadButton.qml",
+      "path": "ThreadButton.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/ThreadWorker.qml",
+      "path": "ThreadWorker.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/trails.py",
+      "path": "trails.py",
+      "kind": "file"
+    },
+    {
+      "source": "README.md",
+      "path": "README.md",
+      "kind": "file"
+    },
+    {
+      "source": "LICENSE",
+      "path": "LICENSE",
+      "kind": "file"
+    }
+  ]
+}

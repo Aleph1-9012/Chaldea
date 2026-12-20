@@ -31,6 +31,10 @@ const plates = new Map<string, { title: string; ratio: number }>([
   ['quick-notes-index', { title: 'Index', ratio: 333 / 259 }],
   ['quick-notes-preview', { title: 'Preview', ratio: 333 / 366 }],
   ['quick-notes-refined', { title: 'Refined', ratio: 333 / 346 }],
+  ['storage-drive', { title: 'Drive storage', ratio: 5 / 4 }],
+  ['threads-file-map', { title: 'File Map', ratio: 7 / 6 }],
+  ['threads-search-trails', { title: 'Search Trails', ratio: 7 / 6 }],
+  ['threads-audio-routing', { title: 'Audio Routing', ratio: 7 / 6 }],
   ['sliders-comb', { title: 'Comb', ratio: 3 }],
   ['sliders-slats', { title: 'Slats', ratio: 3 }],
   ['sliders-stipple-blade', { title: 'Stipple Blade', ratio: 3 }],
@@ -54,13 +58,15 @@ const familyRatios = new Map<string, number>([
   ['Quick notes', 9 / 10],
   ['Player', 8 / 5],
   ['Sliders', 3],
+  ['Storage', 5 / 4],
+  ['Threads', 7 / 6],
 ]);
 
 export function familyRatio(category: string): number {
   return familyRatios.get(category) ?? 8 / 5;
 }
 
-const familyOrder = ['Glyphs', 'Interactive art', 'Quick notes', 'Player', 'Sliders'];
+const familyOrder = ['Glyphs', 'Interactive art', 'Quick notes', 'Player', 'Sliders', 'Storage', 'Threads'];
 
 export function familyLabel(name: string): string {
   if (name === 'Quick notes') return 'Notes';

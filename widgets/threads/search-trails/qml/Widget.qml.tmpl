@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: 0BSD
+pragma ComponentBehavior: Bound
+import QtQuick
+
+MapPanel {
+    id: root
+    readonly property int desktopColumn: 1
+    property int grainSetting: {{grain}}
+    property int brightnessSetting: {{strength}}
+    property int threadDensity: {{density}}
+    property bool ambient: {{motion}}
+    grain: grainSetting
+    strength: brightnessSetting
+    density: threadDensity
+    motion: ambient
+
+    property string openingFolder: "~"
+    property var resultSet: null
+    property var group: null
+    property int groupPage: 0
+    property var scopes: []
+    property var nextScopes: []
+    readonly property string scope: resultSet?.path ?? openingFolder
+    busy: worker.busy
+    canBack: group !== null || scopes.length > 0
+    canUp: group !== null || (resultSet !== null && scope !== resultSet.parent)
+    nested: group !== null
+    prompt: "Search files and folders"
+    emptyText: query.trim() ? (resultSet?.partial ? "No matches in the part searched" : "No matching files or folders")
+                            : "Type a name to search this folder"
+
+    ThreadButton {
+        id: emptyBack
+        objectName: "search-empty-back"
+        visible: !root.busy && !root.failure && !root.toolsOpen && root.page?.items.length === 0
+                 && (root.canBack || root.query.length > 0 || root.canUp)
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: 40
+        width: 82
+        height: 32
+        text: "←  Back"
+        hint: "Back"
+        background: Rectangle {
+            radius: 6
+            color: emptyBack.down ? "#38383d" : emptyBack.hovered ? "#242429" : "#161619"
+            border.color: emptyBack.visualFocus ? "#ffca7a" : "#38383d"
+        }
+        onClicked: root.back()
+    }
+
+    function find(folder: string, trail: var): void {
+        nextScopes = trail;
+        failure = "";
+        worker.request([folder, query.trim(), showHidden ? "1" : "0"]);
+    }
+    function show(number: int): void {
+        if (!resultSet) return;
+        const entries = group ? group.matches : resultSet.groups;
+        const start = number * 7;
+        present({
+            items: entries.slice(start, start + 7), count: entries.length, page: number,
+            name: group?.name ?? "", path: group?.path ?? scope,
+            partial: resultSet.partial, total: group ? entries.length : resultSet.total
+        });
+    }
+    function visit(folder: string): void {
+        find(folder, folder === scope ? scopes : [...scopes.slice(-63), scope]);
+    }
+
+    onSearch: find(scope, scopes)
+    onNavigate: path => visit(path)
+    onPageRequested: number => show(number)
+    onReload: number => find(scope, scopes)
+    onOpenGroup: entry => {
+        if (!entry.matches) {
+            visit(entry.path);
+            return;
+        }
+        groupPage = pageNumber;
+        group = entry;
+        show(0);
+    }
+    onGoBack: {
+        if (group) {
+            group = null;
+            show(groupPage);
+        } else if (scopes.length) {
+            find(scopes[scopes.length - 1], scopes.slice(0, -1));
+        }
+    }
+    onGoUp: {
+        if (group || resultSet?.parent === scopes[scopes.length - 1]) goBack();
+        else if (canUp) visit(resultSet.parent);
+    }
+    ThreadWorker {
+        id: worker
+        script: "trails.py"
+        onReady: response => {
+            root.group = null;
+            root.scopes = root.nextScopes;
+            root.resultSet = response;
+            root.show(0);
+        }
+        onFailed: reason => {
+            root.selected = null;
+            root.failure = reason + "\nEdit the folder path or refresh to try again.";
+        }
+    }
+    Component.onCompleted: find(openingFolder, [])
+}

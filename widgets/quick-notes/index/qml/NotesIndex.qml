@@ -12,7 +12,7 @@ NotesBase {
     Rectangle { objectName: "notesSurface"; anchors.fill: parent; color: root.paper; border.color: root.accent }
     NoteGrid { anchors.fill: parent; line: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.06) }
     Item {
-        id: header; x: 18; y: 10; width: root.width - 36; height: 34
+        x: 18; y: 10; width: root.width - 36; height: 34
         Text { anchors.verticalCenter: parent.verticalCenter; text: "QUICK NOTES"; textFormat: Text.PlainText; color: root.ink; font.family: root.monoFont; font.pixelSize: 13; font.letterSpacing: 2 }
         Text { visible: root.width > 440; x: 150; anchors.verticalCenter: parent.verticalCenter; text: "━ メモ"; textFormat: Text.PlainText; color: root.muted; font.family: root.monoFont; font.pixelSize: 11 }
         NoteButton { ink: root.ink; paper: root.paper; accent: root.accent; line: root.rule; accentInk: root.accentInk; markerInk: root.accent; objectName: "addNote"; anchors.right: parent.right; text: "+ NEW"; onClicked: { root.noteStore.add(root.prependNewNotes); editor.focusTitle(); } }

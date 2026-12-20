@@ -1,6 +1,6 @@
 # Widget inventory
 
-The library contains 42 published entries: six Quick notes, five Players, eleven Glyphs, nine Interactive art widgets, and eleven Sliders. All have native QML exports and are included in production builds. Sliders expose a percentage value and user-change signal for a host model. Keep this inventory and the main README's overview aligned with the catalog; `make check` prints the current totals. Each distinct design has its own catalog entry, preview document, thumbnail, and settings. Palettes and other appearance controls remain settings. Archive paths identify source provenance; the original archive is not required to build this repository.
+The library contains 46 published widgets across seven families. All have native QML exports and are included in production builds. Sliders expose a percentage value and user-change signal for a host model. Keep this inventory and the main README's overview aligned with the catalog; `make check` prints the current totals. Each distinct design has its own catalog entry, preview document, thumbnail, and settings. Palettes and other appearance controls remain settings. Archive paths identify source provenance; the original archive is not required to build this repository.
 
 [Sea turtle](../widgets/interactive-art/sea-turtle/README.md), identified as `interactive-art-sea-turtle`, is published with a native Quickshell export and browser preview sharing its vector artwork and skeleton. Its preview bundle and native export retain the reference-derived artwork notice. The earlier Tidal turtle and Skeleton studies are kept outside this repository and do not appear in previews or builds.
 
@@ -15,9 +15,19 @@ The library contains 42 published entries: six Quick notes, five Players, eleven
 
 Open a design with `/?widget=<widget-id>`. Each widget has its own in-memory state. Leaving a preview resets it.
 
+## Threads
+
+The three [Threads](../widgets/threads/README.md) previews use sample data. The native exports browse local files, search by name, and route playback streams.
+
+| Widget | Preview ID |
+| --- | --- |
+| [File Map](../widgets/threads/file-map/README.md) | `threads-file-map` |
+| [Search Trails](../widgets/threads/search-trails/README.md) | `threads-search-trails` |
+| [Audio Routing](../widgets/threads/audio-routing/README.md) | `threads-audio-routing` |
+
 ## Native families
 
-All five active families have native QML exports. Each family's components, shared files, and inspection notes are in its category folder: [Quick notes](../widgets/quick-notes/README.md), [Player](../widgets/player/README.md), [Glyphs](../widgets/glyphs/README.md), [Interactive art](../widgets/interactive-art/README.md), and [Sliders](../widgets/sliders/README.md).
+All seven families have native QML exports. See each family’s components, shared files, and inspection notes in [Quick notes](../widgets/quick-notes/README.md), [Player](../widgets/player/README.md), [Glyphs](../widgets/glyphs/README.md), [Interactive art](../widgets/interactive-art/README.md), [Sliders](../widgets/sliders/README.md), [Storage](../widgets/storage/README.md), and [Threads](../widgets/threads/README.md).
 
 ## Interactive art addition
 
@@ -58,6 +68,8 @@ The Lockscreens family, including Phase Lock, was retired on 4 November 2026 at 
 | Player | 5 |
 | Quick notes | 6 |
 | Sliders | 11 |
+| Storage | 1 |
+| Threads | 3 |
 
 ### Retained source pages
 

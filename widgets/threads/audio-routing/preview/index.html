@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Audio Routing</title>
+  <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-preview-width="736">
+<div id="chaldea-loom">
+  <div class="loom-stage">
+    <div class="loom-patch">
+      <section id="patch-audio" aria-label="Audio routing">
+        <div class="pa-graph">
+          <canvas class="pa-canvas" aria-hidden="true"></canvas>
+          <div class="pa-column pa-streams" role="group" aria-label="Playback streams">
+            <span class="pa-caption" aria-hidden="true">Playback</span>
+            <button class="pa-node cursor-interaction" type="button" style="--pa-x:55%;--pa-y:24%" aria-pressed="false">
+              <span class="pa-node-label">Firefox</span><i class="pa-anchor" aria-hidden="true"></i>
+            </button>
+            <button class="pa-node cursor-interaction" type="button" style="--pa-x:65%;--pa-y:44%" aria-pressed="true">
+              <span class="pa-node-label">Spotify</span><i class="pa-anchor" aria-hidden="true"></i>
+            </button>
+            <button class="pa-node cursor-interaction" type="button" style="--pa-x:48%;--pa-y:64%" aria-pressed="false">
+              <span class="pa-node-label">Discord</span><i class="pa-anchor" aria-hidden="true"></i>
+            </button>
+            <button class="pa-node cursor-interaction" type="button" style="--pa-x:60%;--pa-y:85%" aria-pressed="false">
+              <span class="pa-node-label">VLC</span><i class="pa-anchor" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="pa-column pa-outputs" role="group" aria-label="Output devices">
+            <span class="pa-caption" aria-hidden="true">Outputs</span>
+            <button class="pa-node cursor-interaction" type="button" style="--pa-x:36%;--pa-y:26%" aria-pressed="false">
+              <span class="pa-node-label">HDMI monitor
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" aria-hidden="true">
+                  <rect x="1.5" y="2.5" width="13" height="9" rx="1.4"/><path d="M8 12v2m-3 0h6"/>
+                </svg>
+              </span><i class="pa-anchor" aria-hidden="true"></i>
+            </button>
+            <button class="pa-node cursor-interaction" type="button" style="--pa-x:47%;--pa-y:53%" aria-pressed="false">
+              <span class="pa-node-label">USB speakers
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" aria-hidden="true">
+                  <rect x="3" y="1.5" width="10" height="13" rx="1.8"/><circle cx="8" cy="10" r="2.4"/><circle cx="8" cy="4.6" r=".6"/>
+                </svg>
+              </span><i class="pa-anchor" aria-hidden="true"></i>
+            </button>
+            <button class="pa-node cursor-interaction" type="button" style="--pa-x:32%;--pa-y:81%" aria-pressed="true">
+              <span class="pa-node-label">
+                Headphones
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 9V7a6 6 0 0 1 12 0v2M2 8h3v5H3a1 1 0 0 1-1-1zm12 0h-3v5h2a1 1 0 0 0 1-1z"/>
+                </svg>
+              </span>
+              <i class="pa-anchor" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+        <div class="pa-controls">
+          <div class="pa-control-meta">
+            <label class="pa-route" for="pa-volume">
+              <span class="pa-source">Spotify</span>
+              <span class="pa-arrow" aria-hidden="true">→</span>
+              <span class="pa-destination" aria-hidden="true">Headphones</span>
+              <span class="pa-sr">volume</span>
+            </label>
+            <output class="pa-percent" for="pa-volume" aria-live="off">72%</output>
+          </div>
+          <div class="pa-fader">
+            <canvas class="pa-wave" aria-hidden="true"></canvas>
+            <input id="pa-volume" class="pa-volume" type="range" min="0" max="100" value="72">
+          </div>
+          <button class="pa-mute cursor-interaction" type="button" aria-label="Mute Spotify" aria-pressed="false">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 6h2.5L8 3v10l-3.5-3H2z"/>
+              <path class="pa-sound" d="M10.5 6a3 3 0 0 1 0 4m1.7-6a5.6 5.6 0 0 1 0 8"/>
+              <path class="pa-mute-slash" d="m10.5 6 4 4m0-4-4 4"/>
+            </svg>
+          </button>
+        </div>
+        <span class="pa-sr" role="status"></span>
+      </section>
+    </div>
+  </div>
+</div>
+<script src="../preview-runtime.js"></script>
+<script src="adapter.js"></script>
+</body>
+</html>

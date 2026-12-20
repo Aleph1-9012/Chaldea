@@ -15,9 +15,7 @@
     const state = { track: 0, position: 84, playing: false };
     const design = { artwork: true, strongFrames: false };
     const announcement = root.querySelector('[data-announcement]');
-    const art = document.createElement('canvas');
-    art.width = 640;
-    art.height = 640;
+    const art = root.querySelector('canvas[data-art]');
     const ac = art.getContext('2d');
     let interval = null, lastTick = 0, inView = true;
     const pad = n => String(n).padStart(2, '0');
@@ -45,9 +43,9 @@
         }
     }
 
-    function makeArtwork() {
+    function renderArt() {
         const c = ac, s = 640, index = state.track;
-        c.clearRect(0, 0, s, s);
+        c.setTransform(art.width / s, 0, 0, art.height / s, 0, 0);
         c.fillStyle = '#111313';
         c.fillRect(0, 0, s, s);
         const bg = c.createRadialGradient(332, 250, 8, 335, 290, 450);
@@ -165,13 +163,16 @@
         }
     }
 
-    function renderArt() {
-        makeArtwork();
-        root.querySelectorAll('canvas[data-art]').forEach(canvas => {
-            canvas.width = 640;
-            canvas.height = 640;
-            canvas.getContext('2d').drawImage(art, 0, 0);
-        });
+    function resizeArt() {
+        const width = art.clientWidth;
+        const size = Math.max(640, Math.ceil(width * window.ChaldeaPreview.pixelRatio(width, width)));
+
+        if (art.width === size && art.height === size)
+            return;
+
+        art.width = size;
+        art.height = size;
+        renderArt();
     }
 
     function renderLibraries() {
@@ -329,7 +330,10 @@
     }
 
     renderLibraries();
-    renderArt();
+    resizeArt();
+    const artObserver = new ResizeObserver(resizeArt);
+    artObserver.observe(art);
+    window.ChaldeaPreview.watchPixelRatio(resizeArt);
     render();
     announcement.textContent = '';
     window.ChaldeaPreview.connect(settings => {

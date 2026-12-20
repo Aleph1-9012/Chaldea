@@ -1,0 +1,361 @@
+// SPDX-License-Identifier: 0BSD
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls.Basic as Controls
+import "AudioArt.js" as Art
+
+Rectangle {
+    id: root
+    readonly property int desktopColumn: 2
+    property int density: {{density}}
+    property int speed: {{speed}}
+    property int grain: {{grain}}
+    readonly property bool reduced: Application.styleHints.accessibility?.motionPreference === (Qt.ReducedMotion ?? -1)
+    readonly property var streams: audio.streams
+    readonly property var outputs: audio.outputs
+    property string selectedId: ""
+    readonly property var current: streams.find(stream => stream.id === selectedId) ?? null
+    readonly property var destination: outputs.find(output => output.id === current?.output) ?? null
+    property real seconds: 0
+    property real level: current?.volume ?? 0
+    property real quiet: current?.muted ? 1 : 0
+    property string hoverApp: ""
+    property string hoverSink: ""
+    readonly property string tracedApp: pointer.pulling ? pointer.source : hoverApp
+    readonly property string tracedSink: pointer.pulling ? pointer.target : hoverSink
+    readonly property bool tracing: !!tracedApp || !!tracedSink
+    color: "#000000"
+    radius: 8
+    implicitWidth: 430
+    implicitHeight: 467
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Audio routing"
+    clip: true
+    focus: true
+
+    Behavior on level {
+        enabled: !root.reduced && !volume.pressed
+        NumberAnimation { duration: 330; easing.type: Easing.OutCubic }
+    }
+    Behavior on quiet {
+        enabled: !root.reduced
+        NumberAnimation { duration: 220 }
+    }
+
+    onStreamsChanged: {
+        if (!streams.some(item => item.id === selectedId)) selectedId = streams[0]?.id ?? "";
+        if (!streams.some(item => item.id === hoverApp)) hoverApp = "";
+        if (pointer.source && !streams.some(item => item.id === pointer.source)) pointer.clear();
+        cords.requestPaint();
+        wave.requestPaint();
+    }
+    onOutputsChanged: {
+        if (!outputs.some(item => item.id === hoverSink)) hoverSink = "";
+        cords.requestPaint();
+    }
+    onGrainChanged: dust.requestPaint()
+    onDensityChanged: cords.requestPaint()
+    onSelectedIdChanged: { cords.requestPaint(); wave.requestPaint(); }
+    onLevelChanged: if (reduced) wave.requestPaint()
+    onQuietChanged: if (reduced) wave.requestPaint()
+    onHoverAppChanged: cords.requestPaint()
+    onHoverSinkChanged: cords.requestPaint()
+    onVisibleChanged: if (!visible) pointer.clear()
+    Keys.onEscapePressed: pointer.clear()
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_F5) {
+            audio.refresh();
+            event.accepted = true;
+        }
+    }
+
+    AudioData { id: audio; active: root.visible }
+    FrameAnimation {
+        running: root.visible && root.streams.length > 0 && (!root.reduced || pointer.pulling)
+        onTriggered: {
+            if (!root.reduced) root.seconds += Math.min(frameTime, .06) * root.speed / 100;
+            cords.requestPaint();
+            wave.requestPaint();
+        }
+    }
+    function highlight(port: var, output: bool): bool {
+        if (!port) return false;
+        if (pointer.pulling) return port.id === (output ? pointer.target : pointer.source);
+        if (hoverSink) return output ? port.id === hoverSink : port.output === hoverSink;
+        if (hoverApp) return output ? streams.find(s => s.id === hoverApp)?.output === port.id : port.id === hoverApp;
+        return output ? current?.output === port.id : selectedId === port.id;
+    }
+    function route(source: string, target: string): void {
+        const entry = streams.find(stream => stream.id === source);
+        if (!entry || entry.output === target || !outputs.some(out => out.id === target)) return;
+        audio.change("route", source, target);
+    }
+
+    component Label: Text {
+        textFormat: Text.PlainText
+        color: "#eeecee"
+        font.pixelSize: 12
+        elide: Text.ElideRight
+        verticalAlignment: Text.AlignVCenter
+    }
+    component Meta: Label { font.family: "monospace"; font.pixelSize: 11; color: "#a19ba5" }
+
+    component Port: ThreadButton {
+        required property int index
+        required property bool output
+        readonly property var record: output ? root.outputs[index] : root.streams[index]
+        readonly property bool bright: root.highlight(record, output)
+        readonly property real px: field.width * (output ? [.79, .82, .76][index % 3] : [.18, .22, .16, .2][index % 4])
+        readonly property real py: 50 + (field.height - 70) * (index + .5)
+            / Math.max(1, output ? root.outputs.length : root.streams.length)
+        objectName: (output ? "audio-output-" : "audio-stream-") + index
+        text: (record?.name ?? "").replace(/_/g, " ")
+        hint: text + (record?.media ? " · " + record.media : "")
+        x: Math.max(2, Math.min(field.width - width - 2, px - width / 2))
+        y: py - 40; height: 24
+        width: Math.min(implicitWidth, field.width * .39)
+        font.pixelSize: root.width < 385 ? 11 : 12
+        ink: bright ? "#ffca7a" : "#d2cdd5"
+        opacity: !bright && root.tracing ? .35 : record?.muted ? .6 : 1
+        Behavior on opacity { NumberAnimation { duration: root.reduced ? 0 : 175 } }
+        onVisualFocusChanged: {
+            if (output) root.hoverSink = visualFocus ? record.id : "";
+            else root.hoverApp = visualFocus ? record.id : "";
+        }
+        onClicked: {
+            if (output) root.route(root.selectedId, record.id);
+            else root.selectedId = record.id;
+        }
+    }
+
+    Flickable {
+        id: viewport
+        width: parent.width; height: controls.y
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        contentWidth: width
+        contentHeight: Math.max(height, 70 + Math.max(root.streams.length, root.outputs.length) * 58)
+        Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
+
+        Rectangle {
+            id: field
+            objectName: "audio-field"
+            color: "#000000"
+            width: viewport.width; height: viewport.contentHeight
+            Canvas {
+                id: dust
+                anchors.fill: parent
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                onPaint: if (width && height) Art.paintNoise(getContext("2d"), width, height, root.grain)
+            }
+            Canvas {
+                id: cords
+                anchors.fill: parent
+                property var lines: []
+                property var ports: []
+                property real painted: 0
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+
+                function updateNodes(list: var, controlsList: var, old: var, output: bool, dt: real): var {
+                    const weight = root.reduced ? 1 : 1 - Math.exp(-dt * 17);
+                    const nodes = [];
+                    for (let i = 0; i < list.length; i++) {
+                        const label = controlsList.itemAt(i) as Port;
+                        if (!label) continue;
+                        const row = list[i];
+                        const before = old.find(node => node.id === row.id);
+                        const light = label.bright ? 1 : 0;
+                        const opacity = root.tracing && !label.bright ? .18 : 1;
+                        const node = {id: row.id, x: label.px, y: label.py,
+                            light: before ? Art.mix(before.light, light, weight) : light,
+                            opacity: before ? Art.mix(before.opacity, opacity, weight) : opacity};
+                        if (!output) {
+                            const sink = ports.find(port => port.id === row.output);
+                            const pull = pointer.pulling && pointer.source === row.id;
+                            let x = sink?.x ?? node.x;
+                            let y = sink?.y ?? node.y;
+                            if (pull) {
+                                const near = ports.find(port => port.id === pointer.target);
+                                x = near ? Art.mix(pointer.mouseX, near.x, .62) : pointer.mouseX;
+                                y = near ? Art.mix(pointer.mouseY, near.y, .62) : pointer.mouseY;
+                            }
+                            const follow = root.reduced ? 1 : 1 - Math.exp(-dt * (pull ? 51 : 20));
+                            node.endX = before ? Art.mix(before.endX, x, follow) : x;
+                            node.endY = before ? Art.mix(before.endY, y, follow) : y;
+                            node.bend = pull ? (y - node.endY) * .7 : 0;
+                            const level = Math.min(1, row.volume / 100);
+                            const fade = row.muted || !sink ? 0 : 1;
+                            node.volume = before ? Art.mix(before.volume, level, weight) : level;
+                            node.fade = before ? Art.mix(before.fade, fade, weight) : fade;
+                        }
+                        nodes.push(node);
+                    }
+                    return nodes;
+                }
+                onPaint: {
+                    const ctx = getContext("2d");
+                    ctx.reset();
+                    ctx.clearRect(0, 0, width, height);
+                    const stamp = Date.now();
+                    const dt = Math.min(.08, (stamp - painted) / 1000);
+                    painted = stamp;
+                    ports = updateNodes(root.outputs, sinks, ports, true, dt);
+                    lines = updateNodes(root.streams, apps, lines, false, dt);
+                    Art.paintGraph(ctx, width, height, lines, ports, root.seconds, root.density);
+                }
+            }
+            Meta { x: 14; y: 14; text: "Playback" }
+            Meta { anchors.right: parent.right; anchors.rightMargin: 14; y: 14; text: "Outputs" }
+            Repeater { id: apps; model: root.streams.length; delegate: Port { output: false } }
+            Repeater { id: sinks; model: root.outputs.length; delegate: Port { output: true } }
+            Label {
+                anchors.centerIn: parent; width: parent.width * .65
+                horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
+                color: "#aaa5ae"
+                visible: !!audio.error || !root.outputs.length || !root.streams.length
+                text: audio.error || (!audio.connected ? "Connecting…" : !root.outputs.length
+                    ? "No audio outputs" : "Play audio in an app to see its stream.")
+            }
+            MouseArea {
+                id: pointer
+                anchors.fill: parent
+                hoverEnabled: true
+                // Keep a cable press through the first move. Blank space still scrolls.
+                preventStealing: true
+                property string source: ""
+                property string target: ""
+                property string pressedOutput: ""
+                property point start
+                property bool pulling: false
+                cursorShape: pulling ? Qt.ClosedHandCursor : root.tracing ? Qt.PointingHandCursor : Qt.ArrowCursor
+                function hit(items: var, x: real, y: real, snap: bool): string {
+                    for (let i = 0; i < items.count; i++) {
+                        const port = items.itemAt(i) as Port;
+                        if (!port || !port.record) continue;
+                        if (port.contains(port.mapFromItem(pointer, x, y))
+                                || Math.hypot(port.px - x, port.py - y) < (snap ? 35 : 18))
+                            return port.record.id;
+                    }
+                    return "";
+                }
+                function probe(x: real, y: real): void {
+                    root.hoverSink = hit(sinks, x, y, false);
+                    root.hoverApp = root.hoverSink ? "" : hit(apps, x, y, false)
+                        || (cords.lines[Art.cableAt(cords.lines, x, y)]?.id ?? "");
+                }
+                function connectedStream(output: string): string {
+                    if (root.current?.output === output) return root.selectedId;
+                    return root.streams.find(stream => stream.output === output)?.id ?? "";
+                }
+                function clear(): void {
+                    source = target = pressedOutput = "";
+                    pulling = false;
+                    root.hoverApp = root.hoverSink = "";
+                    cords.requestPaint();
+                }
+                onPressed: mouse => {
+                    probe(mouse.x, mouse.y);
+                    pressedOutput = root.hoverSink;
+                    source = pressedOutput ? connectedStream(pressedOutput) : root.hoverApp;
+                    if (!source && !pressedOutput) {
+                        mouse.accepted = false;
+                        return;
+                    }
+                    root.forceActiveFocus();
+                    start = Qt.point(mouse.x, mouse.y);
+                    // An output click routes the existing selection. A drag picks up its cable.
+                    if (!pressedOutput) root.selectedId = source;
+                }
+                onPositionChanged: mouse => {
+                    if (!pressed) { probe(mouse.x, mouse.y); return; }
+                    if (!source) return;
+                    if (!pulling) {
+                        if (Math.hypot(mouse.x - start.x, mouse.y - start.y) < 4) return;
+                        root.selectedId = source;
+                        pulling = true;
+                    }
+                    target = hit(sinks, mouse.x, mouse.y, true);
+                }
+                onReleased: mouse => {
+                    if (pulling) root.route(source, hit(sinks, mouse.x, mouse.y, true));
+                    else if (pressedOutput && pressedOutput === hit(sinks, mouse.x, mouse.y, false))
+                        root.route(root.selectedId, pressedOutput);
+                    clear();
+                }
+                onCanceled: clear()
+                onExited: if (!pressed) clear()
+            }
+        }
+    }
+
+    Rectangle {
+        id: controls
+        width: parent.width; height: 90
+        y: parent.height - height
+        color: "#100e12"
+        Rectangle { width: parent.width; height: 1; color: "#333036" }
+        Label {
+            x: 14; y: 12; height: 20; width: parent.width - 86
+            text: root.current ? root.current.name + "   →   " + (root.destination?.name ?? "Disconnected").replace(/_/g, " ") : audio.error || "No playback"
+            font.pixelSize: 13
+        }
+        Meta {
+            anchors.right: parent.right; anchors.rightMargin: 14; y: 14
+            text: root.current ? Math.round(root.level) + "%" : "—"
+            color: "#ffca7a"
+        }
+        Controls.Slider {
+            id: volume
+            objectName: "audio-volume"
+            x: 14; y: 39; height: 39; width: parent.width - 78
+            padding: 0; from: 0; to: 100; stepSize: 1
+            value: root.current?.volume ?? 0
+            enabled: root.current?.adjustable ?? false
+            Accessible.name: "Playback volume"
+            handle: Item { implicitWidth: 1 }
+            background: Canvas {
+                id: wave
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                onPaint: {
+                    const ctx = getContext("2d");
+                    ctx.clearRect(0, 0, width, height);
+                    if (root.current) Art.paintWave(ctx, width, height, Math.min(1, root.level / 100), root.quiet, root.seconds);
+                }
+            }
+            onMoved: if (root.current) audio.change("volume", root.selectedId, String(Math.round(value)))
+        }
+        ThreadButton {
+            objectName: "audio-mute"
+            anchors.right: parent.right; anchors.rightMargin: 14; y: 38
+            width: 40; height: 36
+            text: ""; hint: root.current?.muted ? "Unmute" : "Mute"
+            enabled: root.current !== null
+            background: Rectangle { radius: 6; color: "#19161b"; border.color: parent.activeFocus ? "#ffca7a" : "#37333d" }
+            Canvas {
+                anchors.centerIn: parent; width: 19; height: 19
+                property bool muted: root.current?.muted ?? false
+                onMutedChanged: requestPaint()
+                onPaint: {
+                    const ctx = getContext("2d");
+                    ctx.clearRect(0, 0, width, height);
+                    ctx.strokeStyle = muted ? "#ffbd65" : "#c4bec9";
+                    ctx.lineWidth = 1.3;
+                    ctx.beginPath();
+                    ctx.moveTo(2, 7); ctx.lineTo(5, 7); ctx.lineTo(9, 4);
+                    ctx.lineTo(9, 15); ctx.lineTo(5, 12); ctx.lineTo(2, 12); ctx.closePath();
+                    if (muted) {
+                        ctx.moveTo(12, 7); ctx.lineTo(17, 12); ctx.moveTo(12, 12); ctx.lineTo(17, 7);
+                    } else {
+                        ctx.moveTo(12, 6); ctx.quadraticCurveTo(15, 9, 12, 13);
+                        ctx.moveTo(14, 4); ctx.quadraticCurveTo(19, 9, 14, 15);
+                    }
+                    ctx.stroke();
+                }
+            }
+            onClicked: if (root.current) audio.change("mute", root.selectedId, root.current.muted ? "0" : "1")
+        }
+    }
+}

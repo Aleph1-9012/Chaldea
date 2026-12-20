@@ -1,0 +1,656 @@
+// SPDX-License-Identifier: 0BSD
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls.Basic as Controls
+import "StorageArt.js" as Art
+
+Rectangle {
+    id: root
+    property string title: {{title}}
+    property int widgetWidth: {{widgetWidth}}
+    property string openingView: {{openingView}}
+    property color historyColor: {{historyColor}}
+
+    implicitWidth: widgetWidth
+    implicitHeight: contents.implicitHeight + 2
+    color: "#141517"
+    radius: 14
+    border.color: "#414247"
+    clip: true
+    property bool historyView: openingView === "History"
+    property int day: 29
+    property string pinnedLabel: ""
+    property bool pinnedAggregate: false
+    readonly property int pinned: {
+        if (!live || !pinnedLabel) return -1;
+        const remainder = labels.length - 1;
+        // The aggregate labels can also be folder names.
+        if (pinnedAggregate) {
+            if (pinnedLabel === "Available") return live.total > live.used ? labels.length : -1;
+            return labels[remainder] === pinnedLabel ? remainder : -1;
+        }
+        const folder = labels.indexOf(pinnedLabel);
+        return folder < remainder ? folder : -1;
+    }
+    property int hovered: -1
+    property int keyboardGroup: -1
+    readonly property bool reducedMotion: Application.styleHints.accessibility?.motionPreference === (Qt.ReducedMotion ?? -1)
+    readonly property int capacityFadeMs: reducedMotion ? 0 : 170
+    readonly property int gutter: width <= 365 ? 16 : width <= 510 ? 22 : 28
+    readonly property var live: disk.reading
+    readonly property var timeline: live ? live.history : []
+    readonly property var current: historyView ? (timeline[day] || null) : live
+    property var historyMotion: null
+    readonly property var displayed: historyMotion?.reading ?? current
+    readonly property var labels: live ? live.labels : []
+    readonly property var amounts: live ? live.values : []
+    readonly property int previewGroup: hovered >= 0 ? hovered : keyboardGroup
+    readonly property int inspecting: previewGroup >= 0 && previewGroup <= labels.length ? previewGroup : pinned
+    readonly property int index: inspecting >= 0 && inspecting < labels.length ? inspecting : labels.length
+    readonly property real inspectedBytes: !live ? 0 : index < labels.length ? amounts[index] : live.total - live.used
+    readonly property var detail: Art.capacityDetail(live?.scope ?? "", labels, index)
+    readonly property var historyRows: timeline.map(point => point.values || null)
+    readonly property real peak: historyRows.reduce((largest, row) => row ? Math.max(largest, ...row) : largest, 0)
+    readonly property var firstReading: timeline.find(point => Number.isFinite(point.used))
+    readonly property int bandCount: Math.max(1, labels.length)
+    property real scanProgress: 1
+    readonly property var scanReading: sweep.running && !historyView && live
+        ? Art.scanSample(scanProgress, live.used, live.total) : null
+
+    NumberAnimation {
+        id: sweep
+        target: root; property: "scanProgress"
+        from: 0; to: 1; duration: Art.scanDurationMs
+    }
+    FrameAnimation {
+        running: root.historyMotion !== null
+        onTriggered: root.historyMotion = Art.advanceHistory(root.historyMotion, frameTime * 1000)
+    }
+    function settleMotion(): void {
+        sweep.stop();
+        historyMotion = null;
+    }
+    onHistoryViewChanged: settleMotion()
+    onVisibleChanged: if (!visible) settleMotion()
+    onReducedMotionChanged: if (reducedMotion) settleMotion()
+
+    function changeDay(next: int): void {
+        if (day === next) return;
+
+        historyMotion = visible && historyView && !reducedMotion
+            ? Art.historyTransition(displayed, timeline[next]) : null;
+        day = next;
+    }
+
+    function number(value: real): string {
+        const rounded = Number(value.toFixed(1));
+        return rounded.toLocaleString(Qt.locale(), "f", Number.isInteger(rounded) ? 0 : 1);
+    }
+    function unit(bytes: real): string {
+        if (bytes > 0 && bytes < 1000) return "B";
+        if (bytes > 0 && bytes < 1e6) return "kB";
+        if (bytes > 0 && bytes < 1e8) return "MB";
+        if (bytes >= 1e15) return "PB";
+        if (bytes >= 1e12) return "TB";
+        return "GB";
+    }
+    function unitScale(reference: real): real {
+        const scale = {B: 1, kB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12, PB: 1e15};
+        return scale[unit(reference)];
+    }
+    function magnitude(bytes: real): string { return number(bytes / unitScale(bytes)); }
+    function fixedMagnitude(bytes: real, totalUsed: real): string {
+        const digits = unit(totalUsed) === "B" ? 0 : 1;
+        return (bytes / unitScale(totalUsed)).toLocaleString(Qt.locale(), "f", digits);
+    }
+    function amount(bytes: real): string { return magnitude(bytes) + " " + unit(bytes); }
+    function shareLabel(bytes: real): string {
+        if (!live) return "";
+        const percent = bytes * 100 / live.total;
+        return (percent > 0 && percent < .1 ? "<" + number(.1) : number(percent)) + "%";
+    }
+    function dateLabel(index: int): string {
+        const stamp = timeline[index]?.date;
+        return stamp ? Qt.formatDate(new Date(stamp + "T12:00:00"), "dd MMM") : "—";
+    }
+    function chooseView(history: bool): void {
+        historyView = history;
+        hovered = -1;
+        keyboardGroup = -1;
+    }
+    function groupAt(x: real, extent: real): int {
+        if (!live || extent <= 0) return -1;
+        return Art.capacityIndexAt(capacityPlot.stops, x / extent);
+    }
+    function togglePin(group: int): void {
+        const next = group === pinned ? -1 : group;
+        pinnedLabel = next === labels.length ? "Available" : (labels[next] ?? "");
+        pinnedAggregate = next >= 0 && next >= labels.length - 1;
+    }
+    function clearCapacitySelection(): void {
+        pinnedLabel = "";
+        pinnedAggregate = false;
+        hovered = -1;
+        keyboardGroup = -1;
+    }
+    Keys.onEscapePressed: clearCapacitySelection()
+
+    StorageData {
+        id: disk
+        active: root.visible && !sweep.running
+        onReadingChanged: root.settleMotion()
+        onScanCompleted: if (root.visible && !root.historyView && !root.reducedMotion) sweep.restart()
+        onMountChanged: { historyPanel.centerDay(historyPanel.dayCount - 1); root.clearCapacitySelection(); }
+    }
+    component Label: Text {
+        textFormat: Text.PlainText
+        color: "#eeeef0"
+        font.pixelSize: 12
+        elide: Text.ElideRight
+        verticalAlignment: Text.AlignVCenter
+    }
+    component Meta: Label { color: "#a9aab0"; font.family: "monospace"; font.pixelSize: 11 }
+    component Rule: Rectangle { height: 1; color: "#343538" }
+
+    Column {
+        id: contents
+        x: 1; y: 1
+        width: parent.width - 2
+        Item { width: 1; height: root.width <= 365 ? 14 : 20 }
+        Column {
+            x: root.gutter
+            width: parent.width - root.gutter * 2
+            spacing: root.width <= 365 ? 10 : 16
+            Item {
+                width: parent.width; height: driveBox.height
+                Label {
+                    width: Math.max(1, parent.width - driveBox.width - 12)
+                    height: parent.height
+                    text: root.title
+                    font.pixelSize: 15; font.weight: Font.Medium
+                }
+                Controls.ComboBox {
+                    id: driveBox
+                    objectName: "drive-selector"
+                    anchors.right: parent.right
+                    width: Math.min(parent.width * 0.48, 170)
+                    height: 32
+                    model: disk.drives
+                    textRole: "label"
+                    valueRole: "path"
+                    currentIndex: disk.drives.findIndex(entry => entry.path === disk.mount)
+                    displayText: currentIndex >= 0 ? currentText : "Select drive"
+                    Accessible.name: "Mounted drive"
+                    onActivated: index => disk.selectMount(disk.drives[index].path)
+                    contentItem: Meta {
+                        text: driveBox.displayText; color: "#e4e5e7"
+                        leftPadding: 8; rightPadding: 18
+                    }
+                    indicator: Meta { x: driveBox.width - 17; height: driveBox.height; text: "⌄" }
+                    background: Rectangle {
+                        radius: 5; color: "#202124"
+                        border.color: driveBox.visualFocus ? root.historyColor : "#38393c"
+                    }
+                }
+            }
+            Item {
+                id: summary
+                width: parent.width
+                readonly property bool inlineUsage: root.width >= 442
+                    && totalRow.width + usage.implicitWidth + 110 < width
+                height: inlineUsage ? totalRow.height : usage.y + usage.height
+                Row {
+                    id: totalRow
+                    spacing: 6
+                    Label {
+                        id: figure
+                        objectName: "used-value"
+                        text: root.scanReading ? root.fixedMagnitude(root.scanReading.used, root.live.used)
+                            : !Number.isFinite(root.displayed?.used) ? "—"
+                            : root.historyView ? root.fixedMagnitude(root.displayed.used, root.displayed.used)
+                            : root.magnitude(root.displayed.used)
+                        width: root.scanReading ? Math.ceil(scanMetrics.advanceWidth) : implicitWidth
+                        horizontalAlignment: Text.AlignRight
+                        font.pixelSize: root.width <= 365 ? 36 : 46
+                        font.weight: Font.Medium; font.letterSpacing: -2
+                        font.features: ({ "tnum": 1 })
+                        TextMetrics {
+                            id: scanMetrics
+                            font: figure.font
+                            text: root.scanReading ? root.fixedMagnitude(root.live.used, root.live.used) : ""
+                        }
+                    }
+                    Label {
+                        anchors.baseline: figure.baseline
+                        text: Number.isFinite(root.displayed?.used) ? root.unit(root.displayed.used) : ""; font.pixelSize: 20; color: "#c2c3c6"
+                    }
+                }
+                Label {
+                    id: usage
+                    x: summary.inlineUsage ? totalRow.width + 12 : 0
+                    y: summary.inlineUsage ? figure.baselineOffset - baselineOffset : totalRow.height + 4
+                    color: "#a3a4a9"
+                    text: Number.isFinite(root.displayed?.used) ? "used of " + root.amount(root.displayed.total)
+                          : root.live ? "No reading this day" : disk.busy ? "Reading drive…" : "Drive unavailable"
+                }
+                Column {
+                    anchors.right: parent.right
+                    y: summary.inlineUsage ? (summary.height - height) / 2 : 0
+                    width: Math.max(0, parent.width - (summary.inlineUsage ? usage.x + usage.width : totalRow.width) - 8)
+                    spacing: 3
+                    Meta { width: parent.width; horizontalAlignment: Text.AlignRight; text: disk.mount; elide: Text.ElideMiddle }
+                    Meta {
+                        width: parent.width; horizontalAlignment: Text.AlignRight
+                        text: root.historyView ? "Local history" : "Mounted drive"
+                    }
+                }
+            }
+        }
+        Item {
+            height: root.width <= 365 ? 16 : 20
+            width: 1
+        }
+
+        Column {
+            visible: !root.historyView && root.live !== null
+            width: parent.width - root.gutter * 2; x: root.gutter
+            Canvas {
+                id: capacityPlot
+                objectName: "capacity-field"
+                width: parent.width; height: Math.round(Math.max(108, Math.min(170, contents.width * .28)))
+                clip: true
+                property var reading: root.live
+                readonly property var stops: reading ? Art.capacityStops(reading.values, reading.total) : []
+                onStopsChanged: {
+                    requestPaint();
+                    if (fieldHover.hovered && root.hovered >= 0) root.hovered = root.groupAt(fieldHover.point.position.x, width);
+                }
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                onVisibleChanged: if (visible) requestPaint()
+                onPaint: {
+                    if (!available || !reading || width <= 0) return;
+                    Art.paintCapacity(getContext("2d"), width, height, 1, 1, stops);
+                }
+                Accessible.role: Accessible.Graphic
+                Accessible.name: root.live ? root.amount(root.live.used) + " used of " + root.amount(root.live.total) : ""
+                Repeater {
+                    model: Math.max(0, capacityPlot.stops.length - 1)
+                    Rectangle {
+                        id: segment
+                        required property int index
+                        readonly property color ink: index < root.labels.length ? Art.capacityPalette[index] : Art.availableInk
+                        x: capacityPlot.width * capacityPlot.stops[index]
+                        width: capacityPlot.width * capacityPlot.stops[index + 1] - x
+                        height: capacityPlot.height
+                        clip: true
+                        color: root.inspecting < 0 ? "transparent"
+                             : root.inspecting === index ? Qt.alpha(ink, 0.07) : "#8506080b"
+                        Behavior on color { ColorAnimation { duration: root.capacityFadeMs; easing.type: Easing.OutCubic } }
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom; anchors.bottomMargin: 3
+                            width: Math.min(16, parent.width) * (0.45 + 0.55 * opacity)
+                            height: 2; radius: 1; color: segment.ink
+                            opacity: root.pinned === segment.index && root.inspecting !== segment.index ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: root.capacityFadeMs; easing.type: Easing.OutCubic } }
+                        }
+                    }
+                }
+                Rectangle {
+                    id: unread
+                    visible: root.scanReading !== null
+                    x: capacityPlot.width * (root.scanReading?.edge ?? 1)
+                    width: capacityPlot.width - x; height: capacityPlot.height
+                    color: "#07090d"; clip: true
+                    Canvas {
+                        x: -unread.x; width: capacityPlot.width; height: capacityPlot.height
+                        onVisibleChanged: if (visible) requestPaint()
+                        onWidthChanged: if (visible) requestPaint()
+                        onHeightChanged: if (visible) requestPaint()
+                        onPaint: if (available && width > 0)
+                            Art.paintCapacity(getContext("2d"), width, height, 1, 1, [0, 1])
+                    }
+                }
+                Rectangle {
+                    visible: unread.visible; x: unread.x - width
+                    width: 14; height: capacityPlot.height
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: "#00a1d7ff" }
+                        GradientStop { position: 1; color: "#40a1d7ff" }
+                    }
+                    Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: "#ccedff" }
+                }
+                HoverHandler {
+                    id: fieldHover
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+                    cursorShape: Qt.PointingHandCursor
+                    onPointChanged: if (hovered) root.hovered = root.groupAt(point.position.x, capacityPlot.width)
+                    onHoveredChanged: root.hovered = hovered ? root.groupAt(point.position.x, capacityPlot.width) : -1
+                }
+                TapHandler {
+                    onTapped: eventPoint => {
+                        capacityPlot.forceActiveFocus(Qt.MouseFocusReason);
+                        if (eventPoint.device.type === PointerDevice.TouchScreen) root.hovered = -1;
+                        root.togglePin(root.groupAt(eventPoint.position.x, capacityPlot.width));
+                    }
+                }
+            }
+            Item {
+                width: parent.width; height: 2
+                Rectangle {
+                    id: marker
+                    readonly property var bounds: Art.capacityMarker(capacityPlot.stops, root.index, parent.width)
+                    x: bounds.left
+                    y: 3
+                    width: bounds.span
+                    height: 2; radius: 1
+                    color: root.detail.ink
+                    opacity: root.inspecting >= 0 ? 1 : 0
+                    Behavior on x {
+                        enabled: !root.reducedMotion && marker.opacity > 0
+                        NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on width {
+                        enabled: !root.reducedMotion && marker.opacity > 0
+                        NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on color { ColorAnimation { duration: root.capacityFadeMs } }
+                    Behavior on opacity { NumberAnimation { duration: root.capacityFadeMs } }
+                }
+            }
+            Item {
+                id: inspector
+                width: parent.width; height: root.width < 442 ? 46 : 50
+                readonly property int gap: root.width <= 365 ? 6 : 9
+                readonly property int textSize: root.width < 442 ? 11 : 12
+                readonly property string path: root.detail.prefix + root.detail.name
+                Canvas {
+                    id: detailIcon
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 16; height: 16
+                    property var detail: root.detail
+                    property bool pinned: root.pinned === root.index
+                    onDetailChanged: requestPaint()
+                    onPinnedChanged: requestPaint()
+                    onVisibleChanged: if (visible) requestPaint()
+                    onPaint: if (available) Art.paintDetailIcon(getContext("2d"), width, height, 1, 1, detail, pinned)
+                }
+                Meta {
+                    id: detailName
+                    objectName: "capacity-path"
+                    anchors.left: detailIcon.right; anchors.leftMargin: inspector.gap
+                    anchors.right: detailSize.left; anchors.rightMargin: inspector.gap
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: inspector.path
+                    font.pixelSize: inspector.textSize
+                    elide: Text.ElideLeft
+                    color: "#eeeef0"
+                    HoverHandler { id: detailHover }
+                    Controls.ToolTip {
+                        visible: detailName.truncated && detailHover.hovered
+                        contentItem: Label { text: inspector.path; elide: Text.ElideMiddle }
+                        background: Rectangle { color: "#292a2d"; radius: 4; border.color: "#48494d" }
+                    }
+                }
+                Meta {
+                    id: detailSize
+                    objectName: "capacity-size"
+                    anchors.right: share.left; anchors.rightMargin: inspector.gap
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.amount(root.inspectedBytes)
+                    color: "#eeeef0"
+                    font.pixelSize: inspector.textSize
+                }
+                Meta {
+                    id: share
+                    objectName: "capacity-share"
+                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                    text: root.live ? root.shareLabel(root.inspectedBytes) + (root.width < 442 ? "" : " of drive") : ""
+                }
+            }
+            Rule { width: parent.width }
+            Item { width: 1; height: 10 }
+            Grid {
+                id: legend
+                readonly property int inset: root.width <= 365 ? 4 : 6
+                readonly property bool stacked: root.width <= 365 && columns > 1
+                x: -inset; width: parent.width + 2 * inset
+                columns: Math.min(root.bandCount, root.width <= 510 ? 2 : 3)
+                columnSpacing: root.width <= 365 ? 16 : 18; rowSpacing: stacked ? 0 : 2
+                HoverHandler {
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+                    onHoveredChanged: if (!hovered && !fieldHover.hovered) root.hovered = -1
+                }
+                Repeater {
+                    model: root.labels.length
+                    StorageButton {
+                        id: groupButton
+                        required property int index
+                        readonly property string groupName: root.labels[index] ?? ""
+                        width: (legend.width - (legend.columns - 1) * legend.columnSpacing) / legend.columns
+                        height: legend.stacked ? 44 : 35
+                        hoverEnabled: true
+                        selected: root.inspecting === index
+                        focusColor: root.historyColor
+                        readonly property var detail: Art.capacityDetail(root.live?.scope ?? "", root.labels, index)
+                        Accessible.name: detail.prefix + groupName + ", " + groupAmount.text + ", "
+                            + root.shareLabel(root.amounts[index] || 0) + " of drive"
+                        Accessible.checkable: true
+                        Accessible.checked: root.pinned === index
+                        Controls.ToolTip {
+                            visible: groupButton.hovered && groupLabel.truncated && detailName.truncated
+                            contentItem: Label { text: groupButton.detail.prefix + groupButton.groupName; elide: Text.ElideMiddle }
+                            background: Rectangle { color: "#292a2d"; radius: 4; border.color: "#48494d" }
+                        }
+                        onClicked: root.togglePin(index)
+                        onHoveredChanged: if (hovered) root.hovered = index
+                        onVisualFocusChanged: {
+                            if (visualFocus) { root.keyboardGroup = index; root.hovered = -1; }
+                            else if (root.keyboardGroup === index) root.keyboardGroup = -1;
+                        }
+                        padding: 0; leftPadding: legend.inset; rightPadding: legend.inset
+                        background: Rectangle {
+                            radius: 4
+                            color: groupButton.selected ? "#292a2d" : root.pinned === groupButton.index ? "#202124" : "transparent"
+                            border.color: groupButton.visualFocus ? root.historyColor : "transparent"
+                            Behavior on color { ColorAnimation { duration: root.capacityFadeMs; easing.type: Easing.OutCubic } }
+                        }
+                        contentItem: Item {
+                            Grid {
+                                y: legend.stacked ? 9 : (parent.height - height) / 2
+                                columns: 3; spacing: 1.5
+                                Repeater {
+                                    model: 9
+                                    Rectangle { width: 2; height: 2; radius: 1; color: groupButton.detail.ink }
+                                }
+                            }
+                            Label {
+                                id: groupLabel
+                                x: 16; y: legend.stacked ? 3 : 0
+                                height: legend.stacked ? 20 : parent.height
+                                width: Math.max(1, parent.width - x - (legend.stacked ? 0 : groupAmount.implicitWidth + 5))
+                                text: groupButton.detail.legend
+                            }
+                            Meta {
+                                id: groupAmount
+                                x: legend.stacked ? groupLabel.x : parent.width - width
+                                y: legend.stacked ? 21 : 0
+                                height: legend.stacked ? 18 : parent.height
+                                text: root.amount(root.amounts[groupButton.index] || 0)
+                                font.pixelSize: legend.stacked ? 11 : 10
+                            }
+                        }
+                    }
+                }
+            }
+            Item { width: 1; height: root.width <= 365 ? 8 : 14 }
+        }
+
+        Column {
+            id: historyPanel
+            visible: root.historyView && root.live !== null
+            width: parent.width - root.gutter * 2; x: root.gutter
+            readonly property int labelWidth: root.width <= 365 ? 65 : 82
+            readonly property int dayCount: root.timeline.length || 30
+            property real fractionInDay: 0.5
+            readonly property real cursorPosition: (root.day + fractionInDay) / dayCount
+
+            function centerDay(index: int): void {
+                root.changeDay(Math.max(0, Math.min(dayCount - 1, index)));
+                fractionInDay = 0.5;
+            }
+
+            function scrub(fraction: real): void {
+                const position = Math.max(0, Math.min(1, fraction)) * dayCount;
+                root.changeDay(Math.min(dayCount - 1, Math.floor(position)));
+                fractionInDay = position - root.day;
+            }
+
+            Item {
+                width: parent.width; height: 24
+                Meta { text: "Daily usage"; font.pixelSize: 10 }
+                Meta {
+                    color: root.historyColor; text: root.dateLabel(root.day); font.pixelSize: 10
+                    x: Math.max(historyPanel.labelWidth, Math.min(parent.width - width,
+                        historyPanel.labelWidth + historyPlot.width * historyPanel.cursorPosition - width / 2))
+                }
+            }
+            Item {
+                width: parent.width; height: Math.max(110, root.bandCount * (root.width <= 365 ? 34 : 38))
+                Column {
+                    width: historyPanel.labelWidth - 6
+                    Repeater {
+                        model: root.labels
+                        Item {
+                            id: row
+                            required property int index
+                            required property string modelData
+                            width: historyPanel.labelWidth - 6; height: historyPlot.height / root.bandCount
+                            Column {
+                                width: parent.width; anchors.verticalCenter: parent.verticalCenter; spacing: 1
+                                Label { width: parent.width; text: row.modelData; font.pixelSize: 11 }
+                                Meta {
+                                    objectName: "history-value-" + row.index
+                                    width: parent.width
+                                    text: Number.isFinite(root.displayed?.values?.[row.index])
+                                        ? root.amount(root.displayed.values[row.index]) : "—"
+                                    font.pixelSize: 10
+                                }
+                            }
+                        }
+                    }
+                }
+                Canvas {
+                    id: historyPlot
+                    objectName: "history-field"
+                    x: historyPanel.labelWidth; width: parent.width - x; height: parent.height
+                    clip: true
+                    property var rows: root.historyRows
+                    onRowsChanged: requestPaint()
+                    onWidthChanged: requestPaint()
+                    onHeightChanged: requestPaint()
+                    onVisibleChanged: if (visible) requestPaint()
+                    onPaint: {
+                        if (available && rows.length && width > 0)
+                            Art.paintHistory(getContext("2d"), width, height, 1, 1, rows, root.bandCount, root.peak);
+                    }
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Slider
+                    Accessible.name: "Storage history, " + root.dateLabel(root.day)
+                    Keys.onLeftPressed: historyPanel.centerDay(root.day - 1)
+                    Keys.onRightPressed: historyPanel.centerDay(root.day + 1)
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_Home) historyPanel.centerDay(0);
+                        else if (event.key === Qt.Key_End) historyPanel.centerDay(historyPanel.dayCount - 1);
+                        else return;
+                        event.accepted = true;
+                    }
+                    Rectangle {
+                        id: cursorStrip
+                        readonly property real hairline: 1 / Screen.devicePixelRatio
+                        readonly property real pixelX: Math.round(historyPanel.cursorPosition * parent.width / hairline) * hairline
+                        x: Math.min(parent.width - hairline, pixelX) - 1
+                        width: hairline + 2; height: parent.height; color: "#090b0f"
+                        Rectangle {
+                            objectName: "history-cursor"
+                            x: 1; width: cursorStrip.hairline; height: parent.height; color: root.historyColor
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.SizeHorCursor
+                        onPressed: mouse => {
+                            historyPlot.forceActiveFocus(Qt.MouseFocusReason);
+                            historyPanel.scrub(mouse.x / width);
+                        }
+                        onPositionChanged: mouse => { if (pressed) historyPanel.scrub(mouse.x / width); }
+                        onReleased: mouse => historyPanel.scrub(mouse.x / width)
+                    }
+                }
+            }
+            Item {
+                width: parent.width; height: 30
+                Meta { x: historyPanel.labelWidth; y: 5; text: root.dateLabel(0); font.pixelSize: 10 }
+                Meta { anchors.right: parent.right; y: 5; text: root.dateLabel(29); font.pixelSize: 10 }
+            }
+            Rule { width: parent.width }
+            Item {
+                width: parent.width; height: 40
+                Meta {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.firstReading ? "Since " + root.dateLabel(root.timeline.indexOf(root.firstReading)) : ""
+                }
+                Meta {
+                    objectName: "history-delta"
+                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                    text: {
+                        if (!Number.isFinite(root.displayed?.used) || !root.firstReading) return "—";
+                        const change = root.displayed.used - root.firstReading.used;
+                        return (change < 0 ? "−" : "+") + root.amount(Math.abs(change));
+                    }
+                }
+            }
+        }
+        Label {
+            x: root.gutter; width: parent.width - root.gutter * 2
+            visible: text.length > 0
+            bottomPadding: 10
+            color: "#b6b7bc"; font.pixelSize: 11; wrapMode: Text.Wrap
+            text: {
+                if (disk.error) return disk.error;
+                if (!root.live) return "Reading filesystem counters…";
+                if (root.live.warning) return root.live.warning;
+                if (root.historyView) return "Unmeasured days are blank.";
+                if (disk.scanning) return "Measuring folders in " + root.live.scope + "…";
+                if (!root.live.scanned) return "Rescan for folder sizes in " + root.live.scope;
+                return "Folders: " + root.live.scanned.replace("T", " ").slice(0, 16) + (root.live.partial ? " · Partial scan" : "");
+            }
+        }
+        Rule { width: parent.width }
+        Item {
+            width: parent.width; height: 54
+            Row {
+                x: root.gutter; anchors.verticalCenter: parent.verticalCenter; spacing: 2
+                StorageButton {
+                    objectName: "capacity-tab"; text: "Capacity"; selected: !root.historyView
+                    focusColor: root.historyColor; onClicked: root.chooseView(false)
+                }
+                StorageButton {
+                    objectName: "history-tab"; text: "History"; selected: root.historyView
+                    focusColor: root.historyColor; onClicked: root.chooseView(true)
+                }
+            }
+            StorageButton {
+                objectName: "rescan"; text: disk.scanning ? "Cancel" : sweep.running ? "Scanned" : "↻  Rescan"
+                visible: !root.historyView || disk.error.length > 0
+                enabled: !sweep.running && (!disk.busy || disk.scanning)
+                anchors.right: parent.right; anchors.rightMargin: root.gutter - 6
+                anchors.verticalCenter: parent.verticalCenter
+                focusColor: root.historyColor
+                onClicked: if (disk.scanning) disk.cancel(); else disk.refresh(true)
+            }
+        }
+    }
+}

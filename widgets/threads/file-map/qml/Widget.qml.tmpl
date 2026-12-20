@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: 0BSD
+pragma ComponentBehavior: Bound
+import QtQuick
+
+MapPanel {
+    id: root
+    readonly property int desktopColumn: 0
+    property int grainSetting: {{grain}}
+    grain: grainSetting
+    property int brightnessSetting: {{strength}}
+    strength: brightnessSetting
+    property bool ambient: {{motion}}
+    motion: ambient
+
+    property var history: []
+    property var nextHistory: []
+    property string openingFolder: "~"
+    busy: worker.busy
+    canBack: history.length > 0
+    canUp: page !== null && page.path !== page.parent
+    nested: canBack && page !== null && history[history.length - 1].path === page.parent
+    emptyText: query ? "No matching names" : "Empty folder"
+
+    function read(folder: string, number: int, trail: var): void {
+        nextHistory = trail;
+        failure = "";
+        worker.request([folder, showHidden ? "1" : "0", query, String(number)]);
+    }
+    function visit(folder: string): void {
+        const trail = page && folder !== location
+            ? [...history.slice(-63), {path: location, page: pageNumber}] : history;
+        clearQuery();
+        read(folder, 0, trail);
+    }
+
+    onNavigate: path => visit(path)
+    onOpenGroup: entry => visit(entry.path)
+    onGoUp: {
+        if (nested) goBack();
+        else if (canUp) visit(page.parent);
+    }
+    onGoBack: {
+        if (!canBack) return;
+        const previous = history[history.length - 1];
+        clearQuery();
+        read(previous.path, previous.page, history.slice(0, -1));
+    }
+    onPageRequested: number => read(location, number, history)
+    onReload: number => read(location, number, history)
+    onSearch: read(location, 0, history)
+
+    ThreadWorker {
+        id: worker
+        script: "folders.py"
+        onReady: result => {
+            root.history = root.nextHistory;
+            root.present(result);
+        }
+        onFailed: reason => {
+            root.failure = reason + "\nEdit the path or refresh to try again.";
+            root.selected = null;
+        }
+    }
+    Component.onCompleted: read(openingFolder, 0, [])
+}

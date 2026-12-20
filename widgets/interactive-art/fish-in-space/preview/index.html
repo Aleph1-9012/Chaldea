@@ -2,7 +2,7 @@
 
 <html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'" http-equiv="Content-Security-Policy"/>
-<title>Tsugumori / Fish in space</title><style>html{color-scheme:dark}body{margin:0;display:flow-root;background:#080808;color:#e4e2dc;font:400 12px/1.5 "JetBrains Mono","DejaVu Sans Mono",monospace}body>*{box-sizing:border-box}button,input,select{font:inherit}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #e4e2dc;outline-offset:3px}.viz-row{display:flex;flex-wrap:wrap;gap:8px;padding:12px}.btn{background:#151515;color:#ddd;border:1px solid #555;padding:8px 10px;cursor:pointer}.btn[aria-pressed=true]{background:#cc1515;border-color:#cc1515;color:#080808}.text-small{font-size:11px;padding:0 12px}[hidden]{display:none!important}</style>
+<title>Tsugumori / Fish in space</title><style>html{color-scheme:dark}body{margin:0;display:flow-root;background:#080808;color:#e4e2dc;font:400 12px/1.5 "JetBrains Mono","DejaVu Sans Mono",monospace}body>*{box-sizing:border-box}button,input,select{font:inherit}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #e4e2dc;outline-offset:3px}.btn{background:#151515;color:#ddd;border:1px solid #555;padding:8px 10px;cursor:pointer}.btn[aria-pressed=true]{background:#cc1515;border-color:#cc1515;color:#080808}[hidden]{display:none!important}</style>
 <style>
 /* The hosted surface fills the frame; standalone sizing remains intrinsic. */
 html[data-preview-hosted] #tsugumori-organic-lab { min-height: 100vh; }
@@ -23,8 +23,6 @@ html[data-preview-hosted] #tsugumori-organic-lab canvas { width: 100%; height: 1
 #tsugumori-organic-lab button::before { content:''; background:var(--org-red); position:absolute; inset:-1px; z-index:-1; transform:scaleX(0); transform-origin:left; transition:transform 220ms cubic-bezier(.76,0,.24,1); }
 #tsugumori-organic-lab button:hover::before, #tsugumori-organic-lab button[aria-pressed="true"]::before { transform:scaleX(1); }
 #tsugumori-organic-lab button[aria-pressed="true"] { border-color:var(--org-red); }
-#tsugumori-organic-lab .org-tabs { display:flex; gap:7px; flex-wrap:wrap; }
-#tsugumori-organic-lab .org-tabs button { font-size:11px; letter-spacing:1px; }
 #tsugumori-organic-lab .org-stage { position:relative; margin-top:21px; }
 #tsugumori-organic-lab canvas { width:100%; height:414px; display:block; touch-action:pan-y; }
 #tsugumori-organic-lab canvas:focus-visible { outline:1px solid var(--org-dim); outline-offset:-2px; }
@@ -40,7 +38,6 @@ html[data-preview-hosted] #tsugumori-organic-lab canvas { width: 100%; height: 1
 #tsugumori-organic-lab .org-hint { font-size:11px; color:var(--org-dim); margin-top:5px; }
 @media(max-width:480px) {
   #tsugumori-organic-lab .org-window { padding:16px 13px; }
-  #tsugumori-organic-lab .org-tabs button { flex:1; padding:10px 7px; letter-spacing:.3px; }
   #tsugumori-organic-lab canvas { height:390px; }
   #tsugumori-organic-lab button { font-size:11px; padding:9px; }
   #tsugumori-organic-lab .org-caption { gap:9px; }

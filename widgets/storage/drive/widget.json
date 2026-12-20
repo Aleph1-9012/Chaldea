@@ -1,0 +1,123 @@
+{
+  "id": "storage-drive",
+  "title": "Drive storage",
+  "summary": "Inspect disk usage by folder and scrub through 30 days of local storage history.",
+  "category": "Storage",
+  "tags": [
+    "storage",
+    "disk",
+    "filesystem",
+    "history",
+    "qml"
+  ],
+  "status": "published",
+  "preview": "preview/index.html",
+  "thumbnail": "thumbnail.webp",
+  "usage": "README.md",
+  "settings": [
+    {
+      "key": "title",
+      "label": "Title",
+      "type": "string",
+      "default": "Drive storage",
+      "maxLength": 48,
+      "group": "Layout"
+    },
+    {
+      "key": "widgetWidth",
+      "label": "Width",
+      "type": "number",
+      "default": 550,
+      "min": 280,
+      "max": 700,
+      "step": 10,
+      "group": "Layout"
+    },
+    {
+      "key": "openingView",
+      "label": "Opening view",
+      "type": "enum",
+      "default": "Capacity",
+      "choices": [
+        "Capacity",
+        "History"
+      ],
+      "group": "Display"
+    },
+    {
+      "key": "historyColor",
+      "label": "History cursor",
+      "type": "color",
+      "default": "#9abfff",
+      "group": "Display"
+    }
+  ],
+  "publicFiles": [
+    {
+      "source": "preview/index.html",
+      "path": "preview/index.html"
+    },
+    {
+      "source": "preview/style.css",
+      "path": "preview/style.css"
+    },
+    {
+      "source": "preview/adapter.js",
+      "path": "preview/adapter.js"
+    },
+    {
+      "source": "assets/StorageArt.js",
+      "path": "assets/StorageArt.js"
+    },
+    {
+      "source": "thumbnail.webp",
+      "path": "thumbnail.webp"
+    },
+    {
+      "source": "LICENSE",
+      "path": "LICENSE"
+    }
+  ],
+  "exports": [
+    {
+      "source": "qml/Widget.qml.tmpl",
+      "path": "Widget.qml",
+      "kind": "template"
+    },
+    {
+      "source": "qml/StorageData.qml",
+      "path": "StorageData.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/StorageButton.qml",
+      "path": "StorageButton.qml",
+      "kind": "file"
+    },
+    {
+      "source": "qml/shell.qml",
+      "path": "shell.qml",
+      "kind": "file"
+    },
+    {
+      "source": "assets/StorageArt.js",
+      "path": "StorageArt.js",
+      "kind": "file"
+    },
+    {
+      "source": "storage.py",
+      "path": "storage.py",
+      "kind": "file"
+    },
+    {
+      "source": "README.md",
+      "path": "README.md",
+      "kind": "file"
+    },
+    {
+      "source": "LICENSE",
+      "path": "LICENSE",
+      "kind": "file"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+/* SPDX-License-Identifier: 0BSD */
+html {
+  color-scheme: dark;
+  background: #000;
+}
+body {
+  margin: 0 auto;
+  max-width: 736px;
+}
+.cursor-interaction {
+  cursor: var(--cursor-interaction, pointer);
+}
+
+#chaldea-loom {
+  --loom-face: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  color-scheme: dark;
+}
+#chaldea-loom .loom-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  container-type: inline-size;
+  overflow: hidden;
+  background: #000;
+  padding-block: 0;
+}
+#chaldea-loom .loom-stage::before {
+  content: '';
+  display: block;
+  width: 100%;
+  grid-area: 1 / 1;
+  height: max(85.714cqw, var(--stage-floor, 480px), min(560px, 134cqw));
+}

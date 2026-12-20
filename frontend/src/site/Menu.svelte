@@ -11,13 +11,7 @@
   let opened = $state('');
   let section: HTMLElement;
   let motion: ReturnType<typeof folderMotion>;
-  const order = ['Glyphs', 'Interactive art', 'Quick notes', 'Player', 'Sliders'];
-  const categories = $derived(families(widgets).sort((a, b) => {
-    const first = order.indexOf(a);
-    const second = order.indexOf(b);
-
-    return (first < 0 ? order.length : first) - (second < 0 ? order.length : second);
-  }));
+  const categories = $derived(families(widgets));
   const current = $derived(categories.includes(selected) ? selected : categories[0] ?? '');
 
   onMount(() => {

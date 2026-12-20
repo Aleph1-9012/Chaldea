@@ -47,7 +47,15 @@ interface RuntimeParent { postMessage(message: RuntimeOutput): void }
 type RuntimeListener = (event: { source: RuntimeParent; data: HostMessage }) => void;
 type EngineAction = (key: string, value?: InteractionValue) => string | void;
 
+interface TestCanvas {
+  width: number;
+  height: number;
+  getBoundingClientRect(): { width: number; height: number };
+}
+
 interface RuntimeApi {
+  pixelRatio(width: number, height: number, minimum?: number): number;
+  watchCanvas(canvas: TestCanvas, draw: () => void, minimum?: number): () => void;
   controlsChanged(): void;
   connect(render: (settings: Settings) => void, interactions?: {
     read(): InteractionState; action: EngineAction; pause(value: boolean): void; hosted(value: boolean): void; escape?(): void;
@@ -56,6 +64,8 @@ interface RuntimeApi {
 
 interface RuntimeWindow {
   parent: RuntimeParent; ChaldeaPreview?: RuntimeApi;
+  devicePixelRatio: number;
+  matchMedia(query: string): EventTarget;
   requestAnimationFrame(callback: () => void): number;
   cancelAnimationFrame(id: number): void;
   addEventListener(type: string, listener: RuntimeListener): void;
@@ -94,9 +104,17 @@ async function runtimeFixture(action: EngineAction = () => undefined, withContro
     },
   };
   let escaped = 0;
+  let resolution = new EventTarget();
 
   const window: RuntimeWindow = {
     parent,
+    devicePixelRatio: 1,
+    matchMedia(query) {
+      expect(query).toBe(`(resolution: ${window.devicePixelRatio}dppx)`);
+      resolution = new EventTarget();
+
+      return resolution;
+    },
     requestAnimationFrame(callback) { frames.set(++frameId, callback); return frameId; },
     cancelAnimationFrame(id) { frames.delete(id); },
     addEventListener(type, listener) {
@@ -135,7 +153,11 @@ async function runtimeFixture(action: EngineAction = () => undefined, withContro
   }, withControls ? interactions : undefined);
 
   return {
-    current, messages, rendered, hostedAtRender, actions, hosted, disconnect, body,
+    api, current, messages, rendered, hostedAtRender, actions, hosted, disconnect, body,
+    display(density: number) {
+      window.devicePixelRatio = density;
+      resolution.dispatchEvent(new Event('change'));
+    },
     layout(contentHeight: number, viewportHeight: number) { naturalHeight = contentHeight; frameHeight = viewportHeight; },
     resized: () => onResize(),
     nextFrame() {
@@ -170,6 +192,34 @@ test('checked-in preview runtime matches deterministic standalone generation', a
 
   expect(await readFile(new URL('../src/preview/runtime.js', import.meta.url), 'utf8')).toBe(generated);
   expect(await generatePreviewRuntime()).toBe(generated);
+});
+
+test('canvas resolution tracks fractional sizes and repeated display changes without redundant redraws', async () => {
+  const runtime = await runtimeFixture();
+  const bounds = { width: 0, height: 0 };
+  const canvas = { width: 300, height: 150, getBoundingClientRect: () => bounds };
+  const draws: number[][] = [];
+  const stop = runtime.api.watchCanvas(canvas, () => draws.push([canvas.width, canvas.height]));
+  expect(draws).toHaveLength(0);
+
+  bounds.width = 180.25;
+  bounds.height = 120;
+  runtime.resized();
+  runtime.resized();
+  runtime.display(3);
+  runtime.display(2.5);
+  stop();
+  runtime.display(4);
+  expect(draws).toEqual([[361, 240], [541, 360], [451, 300]]);
+});
+
+test('preview pixel density respects the requested detail and canvas memory limits', async () => {
+  const { api, display } = await runtimeFixture();
+  expect(api.pixelRatio(252, 252, 3)).toBe(3);
+  display(6);
+  expect(api.pixelRatio(252, 252)).toBe(6);
+  expect(api.pixelRatio(2048, 100)).toBe(2);
+  expect(api.pixelRatio(2048, 2048)).toBeCloseTo(Math.SQRT2);
 });
 
 test('preview protocol validators reject malformed messages and ambiguous controls', () => {

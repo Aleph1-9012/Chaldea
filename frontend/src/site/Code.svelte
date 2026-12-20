@@ -49,7 +49,8 @@
     if (!current) return;
 
     try {
-      const url = URL.createObjectURL(new Blob([new Uint8Array(current.bytes).buffer], { type: current.text === undefined ? 'application/octet-stream' : 'text/plain;charset=utf-8' }));
+      // A text/plain download can acquire a .txt extension, including LICENSE.
+      const url = URL.createObjectURL(new Blob([new Uint8Array(current.bytes).buffer], { type: 'application/octet-stream' }));
       const link = document.createElement('a');
       link.href = url;
       link.download = current.path.split('/').at(-1)!;
