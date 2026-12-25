@@ -1,0 +1,608 @@
+// SPDX-License-Identifier: 0BSD
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls.Basic as Controls
+import "OrbitArt.js" as Art
+
+Rectangle {
+    id: root
+    readonly property int desktopColumn: 1
+    property color accent: {{accent}}
+    property int quiet: {{quiet}}
+    property int fibers: {{fibers}}
+    property int flow: {{flow}}
+    property int flex: {{flex}}
+    property int settle: {{settle}}
+    property int speed: {{speed}}
+
+    readonly property bool reduced: Application.styleHints.accessibility?.motionPreference === (Qt.ReducedMotion ?? -1)
+    readonly property var scene: Art.create()
+    readonly property var design: ({
+        accent: String(root.accent), quiet, fibers, flow, flex, settle, speed
+    })
+    readonly property var windows: backend.windows
+    readonly property int active: backend.activeWorkspace - 1
+    readonly property string selected: backend.focusedWindow
+    readonly property var current: windows.find(record => record.address === selected) ?? null
+    readonly property var visibleState: field.visual
+    readonly property var held: pointer.gesture ?? pending?.held ?? null
+    property var pending: null
+    property var undo: null
+    property bool armed: false
+    property string feedback: ""
+    property string keyboardWindow: ""
+    property int keyboardSpace: -1
+    readonly property string tracedWindow: pointer.overWindow || keyboardWindow
+    readonly property int tracedSpace: pointer.overSpace >= 0 ? pointer.overSpace : keyboardSpace
+    readonly property string status: {
+        if (!backend.connected) return "Hyprland session unavailable";
+        if (pending) return "Moving to " + spaceCode(pending.destination - 1) + "…";
+        if (pointer.gesture?.live) {
+            const target = pointer.gesture.to;
+            return target >= 0 && target !== pointer.gesture.from
+                ? spaceCode(pointer.gesture.from) + "  →  " + spaceCode(target)
+                : "Release to cancel";
+        }
+        if (armed) return "Choose a workspace";
+        if (feedback) return feedback;
+
+        const activeCode = active >= 0 ? spaceCode(active) : "—";
+        const detail = current?.title ?? backend.workspaceOutput(backend.activeWorkspace);
+
+        return activeCode + (detail ? " / " + detail : "");
+    }
+
+    implicitWidth: 446
+    implicitHeight: 488
+    color: "#000000"
+    radius: 10
+    clip: true
+    focus: true
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Workspace Orbit"
+
+    OrbitData { id: backend }
+
+    onActiveChanged: {
+        if (!pending) feedback = "";
+        orbits.requestPaint();
+    }
+    onSelectedChanged: orbits.requestPaint()
+    onWindowsChanged: {
+        syncMove();
+        if (pointer.gesture && !windows.some(w => w.address === pointer.gesture.id &&
+                w.workspace === pointer.gesture.from + 1)) pointer.clear();
+        if (armed && !current) armed = false;
+        orbits.requestPaint();
+    }
+    onDesignChanged: orbits.requestPaint()
+    onHeldChanged: orbits.requestPaint()
+    onTracedWindowChanged: { pulseFrames.restart(); orbits.requestPaint(); }
+    onTracedSpaceChanged: { pulseFrames.restart(); orbits.requestPaint(); }
+    onArmedChanged: orbits.requestPaint()
+    onReducedChanged: orbits.requestPaint()
+    onVisibleChanged: if (!visible) cancel()
+    Keys.onEscapePressed: cancel()
+
+    function spaceCode(group: int): string {
+        return String(group + 1).padStart(2, "0");
+    }
+
+    function count(group: int): int {
+        let result = 0;
+
+        for (const window of windows) {
+            if (window.workspace === group + 1) result++;
+        }
+
+        return result;
+    }
+
+    function cancel(): void {
+        armed = false;
+        pointer.clear();
+    }
+
+    function activateWorkspace(group: int): void {
+        if (pending) return;
+
+        if (armed) {
+            armed = false;
+            if (current && current.workspace !== group + 1) {
+                requestMove(current.address, current.workspace, group + 1, null, false);
+            }
+
+            return;
+        }
+
+        feedback = "";
+        const row = windows.filter(record => record.workspace === group + 1);
+
+        if (active === group && row.length > 3) {
+            const index = row.findIndex(record => record.address === selected);
+            backend.focusWindow(row[(index + 1) % row.length].address);
+        } else {
+            backend.switchWorkspace(group + 1);
+        }
+    }
+
+    function flyBack(drag: var): void {
+        scene.beginLand(drag, false);
+        orbits.requestPaint();
+    }
+
+    function requestMove(address: string, source: int, destination: int, drag: var, reversing: bool): void {
+        if (pending) return;
+
+        feedback = "";
+        const port = visibleState.ports.find(item => item.id === address);
+        const animation = drag ?? (port ? {
+            id: address, live: true, from: source - 1, to: destination - 1,
+            arc: port.arc, tip: { x: port.x, y: port.y }
+        } : null);
+
+        pending = { address, source, destination, held: animation, reversing };
+
+        if (!backend.moveWindow(address, source, destination)) {
+            failMove("Window is no longer available");
+
+            return;
+        }
+
+        refreshMove.restart();
+        moveDeadline.restart();
+    }
+
+    function syncMove(): void {
+        if (undo && !windows.some(w => w.address === undo.address && w.workspace === undo.destination)) undo = null;
+        if (!pending) return;
+
+        const record = windows.find(item => item.address === pending.address);
+
+        if (!record || (record.workspace !== pending.source && record.workspace !== pending.destination)) {
+            failMove("Window is no longer available");
+
+            return;
+        }
+        if (record.workspace !== pending.destination) return;
+
+        const move = pending;
+        pending = null;
+        refreshMove.stop();
+        moveDeadline.stop();
+        undo = move.reversing ? null : move;
+        feedback = move.reversing ? "Move undone" : "Moved to " + spaceCode(move.destination - 1);
+        scene.beginLand(move.held, true);
+        orbits.requestPaint();
+    }
+
+    function failMove(message: string): void {
+        const drag = pending?.held;
+        pending = null;
+        refreshMove.stop();
+        moveDeadline.stop();
+        feedback = message;
+        flyBack(drag);
+    }
+
+    Timer {
+        id: refreshMove
+        interval: 220
+        onTriggered: backend.refresh()
+    }
+
+    Timer {
+        id: moveDeadline
+        interval: 1800
+        onTriggered: root.failMove("Hyprland did not confirm the move")
+    }
+
+    FrameAnimation {
+        running: root.visible && !root.reduced && (root.speed > 0 || field.visual.animating ||
+            !!root.held || pulseFrames.running)
+        onTriggered: orbits.requestPaint()
+    }
+
+    Timer {
+        id: pulseFrames
+        interval: 1600
+    }
+
+    Item {
+        id: field
+        objectName: "orbit-field"
+        width: parent.width
+        height: Math.max(1, root.height - 76)
+        clip: true
+        property var visual: ({ spaces: [], ports: [], tracing: -1, animating: false })
+
+        Canvas {
+            anchors.fill: parent
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onAvailableChanged: if (available) requestPaint()
+            onPaint: if (width > 1 && height > 1) root.scene.paintSky(getContext("2d"), width, height)
+        }
+
+        Canvas {
+            id: orbits
+            anchors.fill: parent
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onAvailableChanged: if (available) requestPaint()
+            onPaint: {
+                if (width <= 1 || height <= 1) return;
+
+                field.visual = root.scene.paint(getContext("2d"), width, height, Date.now(), {
+                    design: root.design, reduced: root.reduced, active: root.active, selected: root.selected,
+                    windows: root.windows, held: root.held, hoverWindow: root.tracedWindow,
+                    hoverSpace: root.tracedSpace, armed: root.armed
+                });
+            }
+        }
+
+        Repeater {
+            model: 4
+
+            delegate: Controls.AbstractButton {
+                id: groupControl
+                required property int index
+                readonly property var mark: field.visual.spaces[index]
+                readonly property int count: root.count(index)
+                readonly property bool hot: field.visual.tracing === index || root.held?.to === index
+                readonly property bool chosen: root.active === index
+                readonly property string workspace: backend.workspaceName(index + 1)
+                objectName: "orbit-workspace-" + (index + 1)
+                enabled: backend.connected
+                x: (mark?.x ?? 0) - width / 2
+                y: (mark?.y ?? 0) - height / 2
+                width: Math.min(88, field.width * .23)
+                height: 62
+                opacity: mark?.strength ?? 1
+                Accessible.name: (root.armed ? "Move to workspace " : "Workspace ") +
+                    root.spaceCode(index) + ", " + count + " windows"
+                onClicked: root.activateWorkspace(index)
+                onVisualFocusChanged: {
+                    if (visualFocus) root.keyboardSpace = index;
+                    else if (root.keyboardSpace === index) root.keyboardSpace = -1;
+                }
+                background: Rectangle {
+                    color: "transparent"
+                    radius: 5
+                    border.color: groupControl.visualFocus ? root.accent : "transparent"
+                }
+
+                contentItem: Column {
+                    anchors.centerIn: parent
+                    spacing: 3
+                    Text {
+                        width: groupControl.width
+                        horizontalAlignment: Text.AlignHCenter
+                        textFormat: Text.PlainText
+                        font.family: "monospace"
+                        font.pixelSize: 21
+                        text: root.spaceCode(groupControl.index)
+                        color: groupControl.hot || groupControl.chosen ? root.accent : "#c3bfce"
+                        scale: groupControl.hot ? 1.08 : 1
+                        Behavior on color { ColorAnimation { duration: root.reduced ? 0 : 150 } }
+                        Behavior on scale { NumberAnimation { duration: root.reduced ? 0 : 210 } }
+                    }
+                    Text {
+                        width: groupControl.width
+                        horizontalAlignment: Text.AlignHCenter
+                        textFormat: Text.PlainText
+                        font.pixelSize: 11
+                        elide: Text.ElideRight
+                        text: root.armed && groupControl.index !== root.active ? "Move here" :
+                            groupControl.workspace + (groupControl.count > 3 ? " +" + (groupControl.count - 3) : "")
+                        color: groupControl.hot || groupControl.chosen ? root.accent : "#a09da8"
+                        Behavior on color { ColorAnimation { duration: root.reduced ? 0 : 150 } }
+                    }
+                }
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 2
+                    width: 13
+                    height: 2
+                    radius: 2
+                    color: root.accent
+                    visible: groupControl.chosen
+                }
+            }
+        }
+
+        Repeater {
+            model: 13
+
+            delegate: Controls.AbstractButton {
+                id: appControl
+                required property int index
+                readonly property var port: field.visual.ports[index]
+                objectName: "orbit-window-" + index
+                enabled: !!port && backend.connected
+                visible: !!port
+                x: (port?.labelX ?? 0) - width / 2
+                y: (port?.labelY ?? 0) - height / 2
+                width: Math.min(Math.max(42, appLabel.implicitWidth + 8), field.width * 0.27)
+                height: 19
+                z: port?.lifted ? 1 : 0
+                opacity: port?.opacity ?? 1
+                Accessible.name: port?.title ?? ""
+                onClicked: if (port) backend.focusWindow(port.id)
+                onVisualFocusChanged: {
+                    if (visualFocus) root.keyboardWindow = port?.id ?? "";
+                    else if (root.keyboardWindow === port?.id) root.keyboardWindow = "";
+                }
+                onVisibleChanged: if (!visible && activeFocus) root.forceActiveFocus()
+
+                background: Rectangle {
+                    color: appControl.port?.lifted ? "#201912" : "#cc000000"
+                    radius: 4
+                    border.color: appControl.visualFocus ? root.accent : "transparent"
+                }
+                contentItem: Text {
+                    id: appLabel
+                    textFormat: Text.PlainText
+                    verticalAlignment: Text.AlignVCenter
+                    horizontalAlignment: Text.AlignHCenter
+                    font.pixelSize: field.width < 370 ? 11 : 12
+                    text: appControl.port?.name ?? ""
+                    color: appControl.port?.lit ? root.accent : "#d7d4df"
+                    elide: Text.ElideRight
+                    Behavior on color { ColorAnimation { duration: root.reduced ? 0 : 130 } }
+                }
+            }
+        }
+
+        MouseArea {
+            id: pointer
+            anchors.fill: parent
+            z: 3
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton
+            preventStealing: true
+            property var gesture: null
+            property string overWindow: ""
+            property int overSpace: -1
+            cursorShape: gesture?.live ? Qt.ClosedHandCursor : overWindow ? Qt.OpenHandCursor :
+                overSpace >= 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
+
+            function portAt(x: real, y: real): var {
+                let closest = null;
+                let gap = 23;
+
+                for (const port of field.visual.ports) {
+                    const d = Math.min(Math.hypot(x - port.x, y - port.y),
+                        Math.hypot(Math.max(0, Math.abs(x - port.labelX) - 23), y - port.labelY));
+
+                    if (d < gap) {
+                        closest = port;
+                        gap = d;
+                    }
+                }
+
+                return closest;
+            }
+
+            function inspect(x: real, y: real): void {
+                if (root.pending) return;
+
+                overWindow = portAt(x, y)?.id ?? "";
+                overSpace = overWindow ? -1 : root.scene.hitSpace(x, y);
+                pulseFrames.restart();
+            }
+
+            function clear(): void {
+                const previous = gesture;
+                gesture = null;
+                overWindow = "";
+                overSpace = -1;
+
+                if (previous?.live) root.flyBack(previous);
+            }
+
+            onPressed: mouse => {
+                if (!backend.connected || root.pending) {
+                    mouse.accepted = false;
+
+                    return;
+                }
+
+                const port = portAt(mouse.x, mouse.y);
+                root.forceActiveFocus();
+
+                if (port) {
+                    gesture = {
+                        id: port.id, arc: port.arc, from: port.group, to: -1,
+                        tip: { x: port.x, y: port.y }, start: { x: mouse.x, y: mouse.y }, live: false
+                    };
+                }
+            }
+            onPositionChanged: mouse => {
+                if (!gesture) {
+                    inspect(mouse.x, mouse.y);
+
+                    return;
+                }
+
+                if (!gesture.live && Math.hypot(mouse.x - gesture.start.x, mouse.y - gesture.start.y) < 4) return;
+
+                root.armed = false;
+                const target = Art.quadrant(mouse.x, mouse.y, width, height, gesture.to);
+                gesture = Object.assign({}, gesture, {
+                    live: true, to: target,
+                    tip: { x: Art.clamp(mouse.x, 10, width - 10), y: Art.clamp(mouse.y, 10, height - 10) }
+                });
+            }
+            onReleased: mouse => {
+                const move = gesture;
+                gesture = null;
+
+                if (!move) {
+                    const group = root.scene.hitSpace(mouse.x, mouse.y);
+                    if (group >= 0) root.activateWorkspace(group);
+
+                    return;
+                }
+
+                if (!move.live) {
+                    root.armed = false;
+                    backend.focusWindow(move.id);
+
+                    return;
+                }
+
+                const group = Art.quadrant(mouse.x, mouse.y, width, height, move.to);
+                overWindow = "";
+                overSpace = -1;
+
+                if (group < 0 || group === move.from) root.flyBack(move);
+                else root.requestMove(move.id, move.from + 1, group + 1, Object.assign(move, { to: group }), false);
+            }
+            onCanceled: clear()
+            onExited: {
+                overWindow = "";
+                overSpace = -1;
+                pulseFrames.restart();
+            }
+        }
+    }
+
+    Rectangle {
+        id: statusBar
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: field.bottom
+        anchors.bottom: parent.bottom
+        color: "#100f13"
+
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: "#27252c"
+        }
+
+        Row {
+            id: actions
+            anchors.right: parent.right
+            anchors.rightMargin: root.width < 350 ? 11 : 18
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+
+            Action {
+                objectName: "orbit-undo"
+                visible: !!root.undo && !root.held && !root.armed && !root.pending
+                text: "↶ Undo"
+                Accessible.name: "Undo move"
+                minimumWidth: 56
+                onClicked: root.requestMove(root.undo.address, root.undo.destination, root.undo.source, null, true)
+            }
+
+            Action {
+                objectName: "orbit-move"
+                text: root.armed ? "Cancel" : "Move ↗"
+                accented: root.armed
+                enabled: !!root.current && !root.pending
+                onClicked: root.armed = !root.armed
+            }
+        }
+
+        Column {
+            anchors.left: parent.left
+            anchors.leftMargin: root.width < 350 ? 11 : 18
+            anchors.right: actions.left
+            anchors.rightMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3
+
+            Controls.ComboBox {
+                id: choose
+                objectName: "orbit-picker"
+                width: Math.min(parent.width, 220)
+                height: 24
+                model: root.windows
+                valueRole: "address"
+                textRole: "name"
+                enabled: root.windows.length > 0 && !root.pending
+                currentIndex: root.windows.findIndex(window => window.address === root.selected)
+                displayText: root.current?.name ?? (root.windows.length ? "Choose a window" : "No windows")
+                Accessible.name: "Focus a window"
+                onActivated: index => {
+                    root.armed = false;
+                    backend.focusWindow(root.windows[index].address);
+                }
+                background: Rectangle {
+                    color: "transparent"
+                    radius: 3
+                    border.color: choose.visualFocus ? root.accent : "transparent"
+                }
+                contentItem: Text {
+                    leftPadding: 2
+                    rightPadding: 15
+                    verticalAlignment: Text.AlignVCenter
+                    font.pixelSize: 13
+                    color: "#eeeaf4"
+                    textFormat: Text.PlainText
+                    text: "▣  " + choose.displayText
+                    elide: Text.ElideRight
+                }
+                indicator: Text {
+                    x: choose.width - 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "⌄"
+                    color: "#aca8b8"
+                }
+                delegate: Controls.ItemDelegate {
+                    id: entry
+                    required property var modelData
+                    width: choose.width
+                    highlighted: choose.highlightedIndex === index
+                    required property int index
+                    text: modelData.name + " · " + root.spaceCode(modelData.workspace - 1)
+                    contentItem: Text {
+                        text: entry.text
+                        color: "#eeeaf4"
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                    }
+                    background: Rectangle { color: entry.highlighted ? "#302a36" : "#16151a" }
+                }
+            }
+
+            Text {
+                width: parent.width
+                text: root.status
+                textFormat: Text.PlainText
+                color: "#aaa6b4"
+                font.family: "monospace"
+                font.pixelSize: 11
+                elide: Text.ElideRight
+            }
+        }
+    }
+
+    component Action: Controls.Button {
+        id: action
+        property int minimumWidth: 78
+        property bool accented: false
+        width: Math.max(minimumWidth, implicitContentWidth + 20)
+        height: 34
+        hoverEnabled: true
+        font.pixelSize: 12
+        background: Rectangle {
+            radius: 6
+            color: action.hovered ? "#2d2933" : "#1e1c22"
+            border.color: action.visualFocus ? root.accent : "#36333e"
+        }
+        contentItem: Text {
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            text: action.text
+            font: action.font
+            textFormat: Text.PlainText
+            color: !action.enabled ? "#6a6871" : action.accented ? root.accent : "#e8e6ee"
+        }
+    }
+}

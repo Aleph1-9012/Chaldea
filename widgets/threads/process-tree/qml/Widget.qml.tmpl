@@ -1,0 +1,699 @@
+// SPDX-License-Identifier: 0BSD
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls.Basic as Controls
+import "ProcessArt.js" as Art
+
+Rectangle {
+    id: root
+    readonly property int desktopColumn: 1
+    property color accent: {{accent}}
+    property color thread: {{thread}}
+    property real weight: {{weight}}
+    property int quiet: {{quiet}}
+    property int foliage: {{foliage}}
+    property int duration: {{duration}}
+    property int transfer: {{transfer}}
+    property int details: {{details}}
+    property int reveal: {{reveal}}
+    property int fade: {{fade}}
+    property bool drifting: {{drifting}}
+    property bool reducedMotion: false
+
+    property var groups: []
+    property string selected: ""
+    property string opened: ""
+    property string fieldHover: ""
+    property string branchHover: ""
+    property string rowHover: ""
+    property string pinned: ""
+    property var held: []
+    property bool more: false
+    property bool firstSample: true
+    property string failure: ""
+    property string actionMode: ""
+    property int availableDesktopHeight: Screen.height || 768
+    readonly property string focusWorker: rowHover || pinned
+    readonly property var group: groups.find(item => item.key === selected) ?? null
+    readonly property var workers: group?.workers ?? []
+    readonly property var heldHere: workers.filter(item => item.paused && held.includes(item.key))
+    readonly property var runningHere: workers.filter(item => !item.paused && item.canPause)
+    readonly property int rowHeight: 36
+    readonly property int layerRoom: Math.max(290, availableDesktopHeight - 48)
+    readonly property int preferredGraphHeight: Math.min(388, Math.max(180,
+        layerRoom - footer.fixedHeight - (more ? rowHeight : 0)))
+    readonly property int extraRoom: Math.max(0, Math.min(6 * rowHeight,
+        layerRoom - preferredGraphHeight - footer.fixedHeight))
+    readonly property real scaleX: field.width / 446
+    readonly property real scaleY: field.height / 388
+
+    objectName: "process-tree"
+    color: "#000000"
+    radius: 9
+    clip: true
+    implicitWidth: 446
+    implicitHeight: preferredGraphHeight + footer.height
+
+    function refresh(): void {
+        if (reader.busy) return;
+
+        actionMode = "";
+        reader.request(["sample"]);
+    }
+
+    function change(command: string, targets: var): void {
+        if (reader.busy || (!targets.length && command !== "resume-held")) return;
+
+        failure = "";
+        actionMode = command;
+        reader.request([command, ...targets.map(item => item.key)]);
+    }
+
+    function receive(response: var): void {
+        if (actionMode) {
+            const applied = response.changed;
+            const updated = held.filter(key => !applied.includes(key));
+            const stopped = actionMode === "pause";
+            if (stopped) updated.push(...applied);
+
+            held = updated;
+            groups = groups.map(group => Object.assign({}, group, {
+                workers: group.workers.map(worker => applied.includes(worker.key)
+                    ? Object.assign({}, worker, { paused: stopped }) : worker)
+            }));
+            if (response.partial) failure = "Some processes closed or changed before the action.";
+            actionMode = "";
+            return;
+        }
+
+        const previous = selected;
+        groups = response.groups;
+        held = response.held ?? [];
+        firstSample = false;
+
+        if (!groups.some(item => item.key === previous)) {
+            selected = groups[Math.floor(groups.length / 2)]?.key ?? "";
+            opened = "";
+            pinned = "";
+            rowHover = "";
+            more = false;
+        }
+
+        if (!workers.some(item => item.key === pinned)) pinned = "";
+        if (!workers.some(item => item.key === rowHover)) rowHover = "";
+    }
+
+    function openBranch(key: string): void {
+        if (selected !== key) more = false;
+
+        selected = key;
+        opened = opened === key ? "" : key;
+        rowHover = "";
+        pinned = "";
+    }
+
+    function focusChild(key: string, index: int): void {
+        pinned = pinned === key ? "" : key;
+
+        if (pinned && selected !== opened) opened = selected;
+        if (pinned && index >= 2) more = true;
+    }
+
+    function handleEscape(): void {
+        if (more) {
+            more = false;
+            rowHover = "";
+            if (workers.findIndex(item => item.key === pinned) >= 2) pinned = "";
+        } else if (pinned) {
+            pinned = "";
+        } else {
+            opened = "";
+        }
+    }
+
+    function formatCpu(value: real): string {
+        return Number(value.toFixed(1)) + "%";
+    }
+
+    function tone(a: color, b: color, t: real): color {
+        return Qt.rgba(Art.mix(a.r, b.r, t), Art.mix(a.g, b.g, t), Art.mix(a.b, b.b, t), 1);
+    }
+
+    Keys.onEscapePressed: root.handleEscape()
+
+    ThreadWorker {
+        id: reader
+        script: "processes.py"
+        onReady: response => root.receive(response)
+        onFailed: reason => {
+            root.firstSample = false;
+            root.failure = reason;
+            root.actionMode = "";
+        }
+    }
+
+    Timer {
+        interval: 1850
+        repeat: true
+        running: root.visible
+        triggeredOnStart: true
+        onTriggered: root.refresh()
+    }
+
+    component ProcessButton: Controls.AbstractButton {
+        id: control
+        property color ink: "#d7d5df"
+        property color fill: "transparent"
+        property color edge: "transparent"
+        property int size: 12
+        hoverEnabled: true
+        focusPolicy: Qt.StrongFocus
+        Accessible.name: text
+        contentItem: Text {
+            text: control.text
+            textFormat: Text.PlainText
+            color: control.enabled ? control.ink : "#84818d"
+            font.pixelSize: control.size
+            font.weight: Font.Medium
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+        background: Rectangle {
+            radius: 5
+            color: control.down ? "#28252d" : control.hovered ? "#1d1a22" : control.fill
+            border.color: control.visualFocus ? root.accent : control.edge
+        }
+    }
+
+    component WorkerRow: Item {
+        id: line
+        required property int index
+        readonly property var record: root.workers[index]
+        readonly property bool highlighted: record?.key === root.focusWorker
+        readonly property bool retained: record?.paused && root.held.includes(record.key)
+        readonly property bool available: Boolean(record?.canPause && (!record.paused || retained))
+        readonly property int actionWidth: root.width < 394 ? 80 : 103
+        readonly property int labelWidth: root.width < 394 ? 86 : 109
+        signal focused()
+        property real shownCpu: record?.cpu ?? 0
+        Behavior on shownCpu { NumberAnimation { duration: root.reducedMotion ? 0 : root.details; easing.type: Easing.InOutQuad } }
+
+        width: parent.width
+        height: root.rowHeight
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 5
+            color: line.highlighted ? "#181511" : "transparent"
+            Behavior on color { ColorAnimation { duration: root.reducedMotion ? 0 : 140 } }
+        }
+
+        ProcessButton {
+            id: inspect
+            objectName: "process-worker-" + line.index
+            anchors.left: parent.left
+            anchors.right: workerAction.left
+            anchors.rightMargin: 10
+            height: parent.height
+            text: line.record?.name ?? ""
+            Accessible.name: line.record ? "Locate " + line.record.name + ", " + root.formatCpu(line.record.cpu) + " CPU" : ""
+            Accessible.checked: line.record?.key === root.pinned
+            onClicked: if (line.record) root.focusChild(line.record.key, line.index)
+            onVisualFocusChanged: if (visualFocus) line.focused()
+            background: Rectangle {
+                radius: 5
+                color: "transparent"
+                border.color: inspect.visualFocus ? root.accent : "transparent"
+            }
+
+            contentItem: Item {
+                Canvas {
+                    id: connector
+                    readonly property bool continuing: line.index + 1 < root.workers.length
+                    width: 17
+                    height: parent.height
+                    onContinuingChanged: requestPaint()
+                    onPaint: {
+                        const ctx = getContext("2d");
+                        ctx.reset();
+                        ctx.clearRect(0, 0, width, height);
+                        ctx.strokeStyle = "#45454e";
+                        ctx.beginPath();
+                        ctx.moveTo(5, 0);
+                        ctx.lineTo(5, height / 2 - 5);
+                        ctx.quadraticCurveTo(5, height / 2, 11, height / 2);
+                        ctx.lineTo(15, height / 2);
+                        if (connector.continuing) {
+                            ctx.moveTo(5, height / 2 - 5);
+                            ctx.lineTo(5, height);
+                        }
+                        ctx.stroke();
+                    }
+                }
+
+                Text {
+                    x: 22
+                    width: line.labelWidth - x - 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: inspect.text
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: line.highlighted ? root.accent : line.record?.paused ? "#9996a3" : "#d7d6dd"
+                    font.pixelSize: 13
+                }
+
+                Meter {
+                    x: line.labelWidth
+                    width: Math.max(0, parent.width - x - percent.width - 12)
+                    anchors.verticalCenter: parent.verticalCenter
+                    value: line.shownCpu
+                    ink: root.accent
+                }
+
+                Text {
+                    id: percent
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.formatCpu(line.shownCpu)
+                    color: "#e4e2e9"
+                    font.family: "monospace"
+                    font.pixelSize: 12
+                }
+            }
+        }
+
+        ProcessButton {
+            id: workerAction
+            objectName: "process-worker-action-" + line.index
+            anchors.right: parent.right
+            width: line.actionWidth
+            height: parent.height
+            enabled: line.available && !reader.busy
+            ink: line.retained ? root.accent : "#bdbcc6"
+            text: line.retained ? "Resume" : line.record?.paused ? "Paused" : line.available ? "Pause" : ""
+            Accessible.name: text + " " + (line.record?.name ?? "")
+            onClicked: if (line.record) root.change(line.retained ? "resume" : "pause", [line.record])
+            onVisualFocusChanged: if (visualFocus) line.focused()
+        }
+
+        HoverHandler { id: rowPointer }
+        readonly property bool pointed: rowPointer.hovered || inspect.visualFocus || workerAction.visualFocus
+        onPointedChanged: {
+            const key = record?.key ?? "";
+            if (pointed) root.rowHover = key;
+            else if (root.rowHover === key) root.rowHover = "";
+        }
+    }
+
+    component Meter: Canvas {
+        id: meter
+        property real value: 0
+        property color ink: root.accent
+        height: 9
+        onValueChanged: requestPaint()
+        onInkChanged: requestPaint()
+        onWidthChanged: requestPaint()
+        onPaint: {
+            const ctx = getContext("2d");
+            ctx.reset();
+            ctx.clearRect(0, 0, width, height);
+            const filled = width * Art.clamp(value / 100);
+
+            for (let x = 1; x < width; x += 3) {
+                ctx.fillStyle = x <= filled || (x === 1 && value > 0) ? ink : "#39383f";
+                ctx.beginPath();
+
+                for (let y = 1; y < height; y += 3) {
+                    ctx.moveTo(x + 0.85, y);
+                    ctx.arc(x, y, 0.85, 0, 2 * Math.PI);
+                }
+
+                ctx.fill();
+            }
+        }
+    }
+
+    Rectangle {
+        id: field
+        objectName: "process-field"
+        color: "#010102"
+        anchors.top: parent.top
+        anchors.bottom: footer.top
+        width: parent.width
+        clip: true
+
+        Canvas {
+            anchors.fill: parent
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: if (width && height) Art.paintNoise(getContext("2d"), width, height)
+        }
+
+        Canvas {
+            id: graph
+            anchors.fill: parent
+            property var scene: ({ branches: [], spine: [] })
+            property double lastFrame: 0
+            property real clock: 0
+
+            onPaint: {
+                if (!width || !height) return;
+
+                const now = Date.now();
+                const ms = root.reducedMotion ? 10000 : lastFrame ? Math.max(0, Math.min(45, now - lastFrame)) : 33;
+                lastFrame = now;
+                if (root.drifting && !root.reducedMotion) clock += ms / 1350;
+                const preferences = {
+                    selected: root.selected, open: root.opened, hover: root.branchHover || root.fieldHover,
+                    focus: root.focusWorker, accent: root.accent, thread: root.thread,
+                    duration: root.duration, transfer: root.transfer, fade: root.fade,
+                    weight: root.weight, quiet: root.quiet, foliage: root.foliage,
+                    drifting: root.drifting && !root.reducedMotion, time: clock
+                };
+
+                scene = Art.layout(root.groups, scene.branches, ms, preferences);
+                Art.draw(getContext("2d"), width, height, scene, preferences);
+            }
+        }
+
+        Timer {
+            interval: 38
+            running: root.visible
+            repeat: true
+            onTriggered: graph.requestPaint()
+        }
+
+        MouseArea {
+            id: fieldPointer
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: root.fieldHover ? Qt.PointingHandCursor : Qt.ArrowCursor
+
+            function pick(x: real, y: real): var {
+                let distance = 15;
+                let hit = null;
+
+                for (const branch of graph.scene.branches) {
+                    const nodes = [{ x: branch.x, y: branch.y, reach: 0, key: "" }, ...branch.workers];
+
+                    for (const [index, node] of nodes.entries()) {
+                        const gap = Math.hypot(x - node.x * root.scaleX, y - node.y * root.scaleY);
+
+                        if (gap < distance) {
+                            distance = gap;
+                            hit = {
+                                branch: branch.key, index: index - 1,
+                                key: node.reach > 0.83 && branch.key === root.opened ? node.key : ""
+                            };
+                        }
+                    }
+                }
+
+                return hit;
+            }
+
+            onPositionChanged: mouse => root.fieldHover = pick(mouse.x, mouse.y)?.branch ?? ""
+            onExited: root.fieldHover = ""
+            onClicked: mouse => {
+                const hit = pick(mouse.x, mouse.y);
+
+                if (hit?.key) root.focusChild(hit.key, hit.index);
+                else if (hit?.branch) root.openBranch(hit.branch);
+                else if (root.opened) root.openBranch(root.opened);
+            }
+        }
+
+        Repeater {
+            model: graph.scene.branches.length
+
+            delegate: ProcessButton {
+                id: branchButton
+                required property int index
+                readonly property var branch: graph.scene.branches[index]
+                readonly property var record: root.groups[index]
+                readonly property string key: branch?.key ?? ""
+                width: Math.min(94, field.width / 4.7)
+                height: 27
+                x: Math.max(0, Math.min(field.width - width, (branch?.x ?? 0) * root.scaleX - width / 2))
+                y: (branch?.y ?? 0) * root.scaleY - height - 5
+                visible: Boolean(record)
+                text: record?.name ?? ""
+                objectName: "process-branch-" + index
+                Accessible.name: record ? record.name + ", " + root.formatCpu(record.cpu) + " CPU" : ""
+                Accessible.checked: root.opened === key
+                fill: "#010102"
+                ink: root.tone(root.thread, root.accent, branch?.lit ?? 0)
+                onClicked: root.openBranch(key)
+                onHoveredChanged: updateHover()
+                onVisualFocusChanged: updateHover()
+
+                function updateHover(): void {
+                    if (hovered || visualFocus) root.branchHover = key;
+                    else if (root.branchHover === key) root.branchHover = "";
+                }
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    width: 10
+                    height: 1.5
+                    radius: 1
+                    color: root.accent
+                    visible: root.opened === branchButton.key
+                }
+            }
+        }
+
+        Repeater {
+            model: root.opened === root.selected ? root.workers.length : 0
+
+            delegate: Text {
+                required property int index
+                readonly property var branch: graph.scene.branches.find(item => item.key === root.opened)
+                readonly property var tip: branch?.workers[index]
+                x: Math.max(3, Math.min(field.width - width - 3, (tip?.x ?? 0) * root.scaleX - width / 2))
+                y: Math.max(0, (tip?.y ?? 0) * root.scaleY - 24)
+                width: Math.min(101, implicitWidth)
+                text: (tip?.name ?? "") + (tip?.paused ? " ❚❚" : "")
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                font.family: "monospace"
+                font.pixelSize: 11
+                color: root.tone(root.accent, "#ffffff", 0.30)
+                style: Text.Outline
+                styleColor: "#010102"
+                opacity: Art.ease(((tip?.reach ?? 0) - 0.75) * 4) * (index < 2 ? 1 : tip?.focus ?? 0)
+            }
+        }
+
+        Text {
+            x: 224 * root.scaleX - width / 2
+            y: 364 * root.scaleY
+            text: "session"
+            color: "#a29ba8"
+            font.family: "monospace"
+            font.pixelSize: 11
+        }
+
+        Text {
+            visible: !root.groups.length
+            anchors.centerIn: parent
+            text: root.firstSample ? "Reading local processes…" : "No desktop applications found"
+            color: "#c8c1d3"
+            font.pixelSize: 13
+        }
+    }
+
+    Rectangle {
+        id: footer
+        readonly property int fixedHeight: 11 + summary.height + Math.min(2, root.workers.length) * root.rowHeight
+            + disclosure.height + note.height + recovery.height
+        anchors.bottom: parent.bottom
+        width: parent.width
+        height: footerRows.height + 11
+        color: "#040405"
+
+        Rectangle { width: parent.width; height: 1; color: "#232329" }
+
+        Column {
+            id: footerRows
+            x: 11
+            y: 1
+            width: parent.width - 22
+
+            Item {
+                id: summary
+                width: parent.width
+                height: 55
+
+                Text {
+                    id: name
+                    anchors.left: parent.left
+                    anchors.leftMargin: 9
+                    anchors.right: cpu.left
+                    anchors.rightMargin: 7
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.group?.name ?? "Process Tree"
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    font.pixelSize: 16
+                    font.weight: Font.DemiBold
+                    color: "#edeef1"
+                }
+
+                Text {
+                    id: cpu
+                    anchors.right: groupAction.left
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    property real value: root.group?.cpu ?? 0
+                    Behavior on value { NumberAnimation { duration: root.reducedMotion ? 0 : root.details; easing.type: Easing.InOutQuad } }
+                    visible: Boolean(root.group)
+                    text: "CPU " + root.formatCpu(value)
+                    font.pixelSize: 13
+                    color: "#d7d4df"
+                }
+
+                ProcessButton {
+                    id: groupAction
+                    objectName: "process-group-action"
+                    width: root.width < 394 ? 80 : 103
+                    height: 32
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    enabled: !reader.busy && (root.runningHere.length > 0 || root.heldHere.length > 0)
+                    visible: Boolean(root.group)
+                    text: root.heldHere.length ? "Resume group" : "Pause group"
+                    fill: "#19191c"
+                    edge: "#2d2d32"
+                    size: root.width < 394 ? 11 : 12
+                    onClicked: root.change(root.heldHere.length ? "resume" : "pause",
+                                           root.heldHere.length ? root.heldHere : root.runningHere)
+                }
+            }
+
+            Repeater {
+                model: Math.min(2, root.workers.length)
+                delegate: WorkerRow { }
+            }
+
+            Item {
+                id: disclosure
+                width: parent.width
+                height: visible ? root.rowHeight : 0
+                visible: root.workers.length > 2
+
+                ProcessButton {
+                    id: showMore
+                    objectName: "process-show-more"
+                    anchors.fill: parent
+                    text: root.more ? "Show fewer" : "Show " + (root.workers.length - 2) + " more"
+                    Accessible.checked: root.more
+                    onClicked: {
+                        if (root.more) root.handleEscape();
+                        else root.more = true;
+                    }
+
+                    contentItem: Item {
+                        Text {
+                            x: 22
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: showMore.text
+                            font.pixelSize: 13
+                            color: "#aaa8b4"
+                        }
+
+                        Meter {
+                            x: root.width < 394 ? 103 : 123
+                            width: Math.max(0, parent.width - x - (root.width < 394 ? 143 : 162))
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: !root.more
+                            value: root.workers.slice(2).reduce((total, worker) => total + worker.cpu, 0)
+                            ink: "#b1abbb"
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.right: chevron.left
+                            anchors.rightMargin: root.width < 394 ? 40 : 48
+                            visible: !root.more
+                            text: root.formatCpu(root.workers.slice(2).reduce((sum, worker) => sum + worker.cpu, 0))
+                            color: "#aaa8b4"
+                            font.family: "monospace"
+                            font.pixelSize: 12
+                        }
+
+                        Text {
+                            id: chevron
+                            anchors.right: parent.right
+                            anchors.rightMargin: root.width < 394 ? 34 : 46
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.more ? "⌃" : "⌄"
+                            color: "#c0bdc8"
+                            font.pixelSize: 16
+                        }
+                    }
+                }
+            }
+
+            Flickable {
+                id: extra
+                objectName: "process-extra-scroll"
+                width: parent.width
+                height: root.more ? Math.min(root.extraRoom, contentHeight) : 0
+                contentHeight: moreRows.height
+                boundsBehavior: Flickable.StopAtBounds
+                enabled: root.more
+                clip: true
+                Behavior on height { NumberAnimation { duration: root.reducedMotion ? 0 : root.reveal; easing.type: Easing.InOutCubic } }
+                Controls.ScrollBar.vertical: Controls.ScrollBar {
+                    policy: extra.contentHeight > extra.height && root.more ? Controls.ScrollBar.AsNeeded : Controls.ScrollBar.AlwaysOff
+                }
+
+                Column {
+                    id: moreRows
+                    width: extra.width
+                    Repeater {
+                        model: Math.max(0, root.workers.length - 2)
+                        delegate: Item {
+                            required property int index
+                            width: moreRows.width
+                            height: root.rowHeight
+
+                            WorkerRow {
+                                index: parent.index + 2
+                                onFocused: extra.contentY = Math.max(0, Math.min(parent.y, extra.contentHeight - extra.height))
+                            }
+                        }
+                    }
+                }
+            }
+
+            ProcessButton {
+                id: recovery
+                objectName: "process-resume-held"
+                width: parent.width
+                height: visible ? 28 : 0
+                visible: root.held.length > 0
+                enabled: !reader.busy
+                ink: root.accent
+                text: "Resume paused processes (" + root.held.length + ")"
+                onClicked: root.change("resume-held", [])
+            }
+
+            Text {
+                id: note
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                visible: text !== ""
+                height: visible ? 24 : 0
+                text: root.failure || (root.more && root.group?.omitted ? root.group.omitted + " additional processes" : "")
+                color: root.failure ? "#e9bc84" : "#aaa8b4"
+                font.pixelSize: 11
+                elide: Text.ElideRight
+            }
+        }
+    }
+}

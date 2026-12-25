@@ -173,4 +173,6 @@ Each family with native exports keeps its component, shared-file, and inspection
 
 Download each [Threads widget](https://chaldea.vercel.app/?page=library&family=Threads) into a separate directory. File Map and Search Trails use Python 3 and `xdg-open`. If Audio Routing is empty, check for a running playback stream and verify that `pactl -f json list sink-inputs` sees it. On PipeWire this requires the PulseAudio compatibility server.
 
+Workspace Orbit needs a running Hyprland session and displays workspaces 1–4. Process Tree reads Linux `/proc` and limits pause controls to supported desktop applications. Cache Sweep reads file metadata and never deletes cache entries. Snapshot Stack begins recording only after you choose a text file. Use Ctrl+L to change it. Its six most recent versions per file live under `$XDG_STATE_HOME/chaldea/snapshot-stack` or `~/.local/state/chaldea/snapshot-stack`.
+
 The Lockscreens family is retired. Its sources are archived outside the repository, so both local and production catalogs omit the family. Rebuild with `make content` after removing or restoring sources. Keep the cumulative deployment history intact so already published revision downloads remain available.

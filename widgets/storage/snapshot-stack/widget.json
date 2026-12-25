@@ -1,0 +1,141 @@
+{
+  "id": "storage-snapshot-stack",
+  "title": "Snapshot Stack",
+  "summary": "Browse recent versions of a configuration file, compare changes and restore a separate copy.",
+  "category": "Storage",
+  "tags": [
+    "snapshots",
+    "history",
+    "files",
+    "configuration",
+    "qml"
+  ],
+  "status": "published",
+  "preview": "preview/index.html",
+  "thumbnail": "thumbnail.webp",
+  "usage": "README.md",
+  "settings": [
+    {
+      "key": "ink",
+      "label": "Terminal accent",
+      "type": "color",
+      "default": "#ffbe75",
+      "group": "Appearance"
+    },
+    {
+      "key": "opacity",
+      "label": "Pane opacity",
+      "type": "number",
+      "default": 74,
+      "min": 45,
+      "max": 93,
+      "step": 1,
+      "group": "Appearance"
+    },
+    {
+      "key": "pitch",
+      "label": "Layer spacing",
+      "type": "number",
+      "default": 19,
+      "min": 15,
+      "max": 23,
+      "step": 1,
+      "group": "Appearance"
+    },
+    {
+      "key": "slide",
+      "label": "Slide distance",
+      "type": "number",
+      "default": 83,
+      "min": 67,
+      "max": 96,
+      "step": 1,
+      "group": "Appearance"
+    },
+    {
+      "key": "fade",
+      "label": "Dim other plates",
+      "type": "number",
+      "default": 61,
+      "min": 25,
+      "max": 80,
+      "step": 1,
+      "group": "Appearance"
+    },
+    {
+      "key": "speed",
+      "label": "Slide speed",
+      "type": "number",
+      "default": 100,
+      "min": 70,
+      "max": 150,
+      "step": 5,
+      "group": "Motion"
+    },
+    {
+      "key": "duration",
+      "label": "Open and close (ms)",
+      "type": "number",
+      "default": 560,
+      "min": 360,
+      "max": 800,
+      "step": 20,
+      "group": "Motion"
+    },
+    {
+      "key": "change",
+      "label": "Change snapshot (ms)",
+      "type": "number",
+      "default": 335,
+      "min": 180,
+      "max": 500,
+      "step": 5,
+      "group": "Motion"
+    },
+    {
+      "key": "copySpeed",
+      "label": "Copy slide speed",
+      "type": "number",
+      "default": 100,
+      "min": 70,
+      "max": 150,
+      "step": 5,
+      "group": "Motion"
+    }
+  ],
+  "publicFiles": [
+    {
+      "source": "assets/Plates.js",
+      "path": "assets/Plates.js"
+    },
+    {
+      "source": "preview/index.html",
+      "path": "preview/index.html"
+    },
+    {
+      "source": "preview/adapter.js",
+      "path": "preview/adapter.js"
+    },
+    {
+      "source": "preview/style.css",
+      "path": "preview/style.css"
+    },
+    {
+      "source": "thumbnail.webp",
+      "path": "thumbnail.webp"
+    },
+    {
+      "source": "LICENSE",
+      "path": "LICENSE"
+    }
+  ],
+  "exports": [
+    { "source": "qml/Widget.qml.tmpl", "path": "Widget.qml", "kind": "template" },
+    { "source": "qml/shell.qml", "path": "shell.qml", "kind": "file" },
+    { "source": "assets/Plates.js", "path": "Plates.js", "kind": "file" },
+    { "source": "qml/StackArt.js", "path": "StackArt.js", "kind": "file" },
+    { "source": "qml/snapshots.py", "path": "snapshots.py", "kind": "file" },
+    { "source": "README.md", "path": "README.md", "kind": "file" },
+    { "source": "LICENSE", "path": "LICENSE", "kind": "file" }
+  ]
+}

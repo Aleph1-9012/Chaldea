@@ -1,0 +1,598 @@
+// SPDX-License-Identifier: 0BSD
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls.Basic as Controls
+import "CacheArt.js" as Art
+
+Rectangle {
+    id: root
+    readonly property int desktopColumn: 0
+    property int pixelSize: {{pixelSize}}
+    property int dither: {{dither}}
+    property int ridgeHeight: {{ridgeHeight}}
+    property color cutoffColor: {{cutoffColor}}
+    property int sweepDuration: {{sweepDuration}}
+    property int categoryDuration: {{categoryDuration}}
+
+    implicitWidth: 520
+    implicitHeight: contents.implicitHeight + 2
+    color: "#111214"
+    border.color: "#292a2e"
+    radius: 12
+    clip: true
+
+    readonly property real gutter: Math.max(15, Math.min(27, width * .05))
+    readonly property bool compact: contents.width <= 375
+    readonly property bool narrow: contents.width <= 294
+    readonly property bool reducedMotion: Application.styleHints.accessibility?.motionPreference === (Qt.ReducedMotion ?? -1)
+    readonly property bool locked: swept || phase > 0
+    readonly property bool canSelect: snapshot !== null && !locked
+    readonly property var ages: [90, 60, 30, 1]
+    property var snapshot: null
+    readonly property var totals: snapshot ? Art.cumulative(snapshot.groups) : []
+    property var included: [true, true, true]
+    property int age: 30
+    property bool dragging: false
+    property real dragCut: Art.position(age)
+    property int cutoffDuration: 100
+    property real cutoff: dragging ? dragCut : Art.position(age)
+    property real phase: 0
+    property bool swept: false
+    property int graphLayer: -1
+    property int hoverLayer: -1
+    property int keyboardLayer: -1
+    property int shortcutHover: -1
+    property int shortcutFocus: -1
+    property bool suppressActionHint: false
+    property real buildsHidden: included[0] ? 0 : 1
+    property real browserHidden: included[1] ? 0 : 1
+    property real thumbnailsHidden: included[2] ? 0 : 1
+    readonly property var hiding: [buildsHidden, browserHidden, thumbnailsHidden]
+    readonly property int shortcut: shortcutHover >= 0 ? shortcutHover : shortcutFocus
+    readonly property int attention: locked ? -1 : hoverLayer >= 0 ? hoverLayer : graphLayer >= 0 ? graphLayer : keyboardLayer
+    readonly property real glow: locked ? -1 : shortcut >= 0 ? Art.position(shortcut)
+        : dragging || chartInput.containsMouse || chartInput.activeFocus ? cutoff : -1
+    property real actionLight: actionButton.enabled && !suppressActionHint && (actionButton.hovered || actionButton.visualFocus) ? 1 : 0
+    readonly property var exact: Art.selection(totals, Art.position(age), included.map(Number))
+    readonly property var displayed: Art.selection(totals, cutoff, hiding.map(value => 1 - value))
+    readonly property string focusedFolder: attention >= 0 ? snapshot?.groups[attention]?.directory ?? "" : ""
+    readonly property string cachePath: (snapshot?.path ?? "~/.cache") + (focusedFolder ? "/" + focusedFolder : "")
+    readonly property string footerLabel: {
+        if (!snapshot) return disk.error || "Reading cache…";
+        if (phase > 0 && phase < 1) return swept ? "Sweeping…" : "Restoring…";
+        if (displayed.files) return formatFiles(displayed.files) + (swept ? " swept" : " selected");
+        return included.some(Boolean) ? "No files that old" : "Select a category";
+    }
+
+    Behavior on cutoff {
+        enabled: !root.reducedMotion
+        NumberAnimation { duration: root.dragging ? 42 : root.cutoffDuration; easing.type: Easing.OutCubic }
+    }
+
+    Behavior on buildsHidden {
+        NumberAnimation { duration: root.reducedMotion ? 0 : root.categoryDuration }
+    }
+
+    Behavior on browserHidden {
+        NumberAnimation { duration: root.reducedMotion ? 0 : root.categoryDuration }
+    }
+
+    Behavior on thumbnailsHidden {
+        NumberAnimation { duration: root.reducedMotion ? 0 : root.categoryDuration }
+    }
+
+    Behavior on actionLight {
+        NumberAnimation { duration: root.reducedMotion ? 0 : 140; easing.type: Easing.OutCubic }
+    }
+
+    NumberAnimation {
+        id: sweep
+        target: root
+        property: "phase"
+        easing.type: Easing.InOutSine
+    }
+
+    onReducedMotionChanged: {
+        if (reducedMotion && sweep.running) {
+            sweep.stop();
+            phase = Number(swept);
+        }
+    }
+
+    onLockedChanged: adoptReading()
+    onDraggingChanged: adoptReading()
+
+    function adoptReading(): void {
+        if (!locked && !dragging && disk.reading && disk.reading !== snapshot) snapshot = disk.reading;
+    }
+
+    function formatFiles(count: int): string {
+        return count.toLocaleString(Qt.locale(), "f", 0) + (count === 1 ? " file" : " files");
+    }
+
+    function sizeLabel(bytes: real): string {
+        return (bytes / 1e9).toFixed(2) + " GB";
+    }
+
+    function chooseDay(day: int, shortcut: bool): void {
+        if (!canSelect || dragging || age === day) return;
+
+        cutoffDuration = shortcut ? 200 + Math.round(440 * Math.sqrt(Math.abs(Art.position(day) - cutoff))) : 100;
+        age = day;
+    }
+
+    function scrub(x: real): void {
+        dragCut = Art.clamp(x / chart.width, Art.position(90), Art.position(1));
+        age = Math.round(Art.dayAt(dragCut));
+    }
+
+    function toggleCategory(index: int): void {
+        const next = included.slice();
+        next[index] = !next[index];
+        included = next;
+    }
+
+    function toggleSweep(): void {
+        const destination = swept ? 0 : 1;
+        sweep.stop();
+        swept = !swept;
+        suppressActionHint = true;
+        graphLayer = -1;
+
+        if (reducedMotion) {
+            phase = destination;
+        } else {
+            sweep.from = phase;
+            sweep.to = destination;
+            sweep.duration = Math.max(1, Math.round(sweepDuration * Math.abs(destination - phase)));
+            sweep.start();
+        }
+    }
+
+    CacheData {
+        id: disk
+        active: root.visible && !root.locked && !root.dragging
+        onReadingChanged: root.adoptReading()
+    }
+
+    component Label: Text {
+        textFormat: Text.PlainText
+        font.family: "Inter"
+        font.pixelSize: 14
+        color: "#f4f4f5"
+        elide: Text.ElideRight
+    }
+
+    component Mono: Label {
+        font.family: "monospace"
+        font.pixelSize: 12
+        color: "#b1b4be"
+    }
+
+    component Icon: Canvas {
+        id: icon
+        property string kind: "folder"
+        property color ink: "#b1b4be"
+        width: 16
+        height: 16
+        onKindChanged: requestPaint()
+        onInkChanged: requestPaint()
+        onPaint: {
+            const ctx = getContext("2d");
+            ctx.reset();
+            ctx.clearRect(0, 0, width, height);
+            ctx.strokeStyle = icon.ink;
+            ctx.lineWidth = 1.2;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.beginPath();
+
+            if (kind === "folder") {
+                ctx.moveTo(2, 12); ctx.lineTo(2, 3); ctx.lineTo(6, 3);
+                ctx.lineTo(8, 5); ctx.lineTo(14, 5); ctx.lineTo(14, 12);
+                ctx.closePath(); ctx.moveTo(2, 6.5); ctx.lineTo(14, 6.5);
+            } else if (kind === "undo") {
+                ctx.moveTo(6, 3); ctx.lineTo(2, 7); ctx.lineTo(6, 11);
+                ctx.moveTo(2, 7); ctx.lineTo(10, 7);
+                ctx.bezierCurveTo(15, 7, 15, 14, 10, 14);
+            } else if (kind === "check") {
+                ctx.moveTo(4, 7); ctx.lineTo(6, 9); ctx.lineTo(10, 5);
+            } else {
+                ctx.moveTo(9, 6); ctx.lineTo(14, 1);
+                ctx.moveTo(8, 5); ctx.lineTo(11, 8); ctx.lineTo(10, 11); ctx.lineTo(5, 7); ctx.closePath();
+                ctx.moveTo(5, 7); ctx.quadraticCurveTo(4, 11, 2, 11); ctx.quadraticCurveTo(6, 15, 11, 14);
+                ctx.lineTo(10, 11); ctx.moveTo(5, 13); ctx.lineTo(7, 11);
+            }
+
+            ctx.stroke();
+        }
+    }
+
+    Column {
+        id: contents
+        x: root.gutter
+        y: 1
+        width: Math.max(0, root.width - 2 * root.gutter)
+
+        Item {
+            width: parent.width
+            height: root.compact ? 59 : 64
+
+            Label {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.topMargin: root.compact ? 19 : 22
+                text: "Cache sweep"
+                font.pixelSize: 17
+                font.weight: Font.Medium
+                font.letterSpacing: -.3
+            }
+
+            Row {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.topMargin: root.compact ? 21 : 25
+                spacing: 8
+
+                Icon { visible: !root.narrow; anchors.verticalCenter: parent.verticalCenter }
+
+                Mono {
+                    width: Math.min(implicitWidth, Math.max(1, contents.width - (root.narrow ? 113 : 143)))
+                    text: root.cachePath
+                    elide: Text.ElideMiddle
+                    font.pixelSize: root.narrow ? 11 : 12
+                }
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: root.compact ? 85 : 74
+
+            Row {
+                id: readout
+                anchors.top: parent.top
+                spacing: 8
+
+                Label {
+                    id: amount
+                    objectName: "cache-total"
+                    text: (root.displayed.bytes / 1e9).toFixed(2)
+                    font.pixelSize: root.compact ? 36 : 48
+                    font.weight: Font.Medium
+                    font.letterSpacing: -2
+                    font.features: ({ "tnum": 1 })
+                }
+
+                Label {
+                    anchors.baseline: amount.baseline
+                    text: "GB"
+                    font.pixelSize: 19
+                    color: "#dcdee4"
+                }
+
+                Label {
+                    visible: !root.compact
+                    anchors.baseline: amount.baseline
+                    text: root.phase === 1 ? "in preview" : "reclaimable"
+                    font.pixelSize: 13
+                    color: "#b1b4be"
+                }
+            }
+
+            Label {
+                visible: root.compact
+                anchors.top: readout.bottom
+                anchors.topMargin: 2
+                text: root.phase === 1 ? "in preview" : "reclaimable"
+                font.pixelSize: 12
+                color: "#b1b4be"
+            }
+
+            Column {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.topMargin: root.compact ? 4 : 7
+                spacing: 4
+
+                Label {
+                    anchors.right: parent.right
+                    text: "Older than"
+                    font.pixelSize: 13
+                    color: "#b1b4be"
+                }
+
+                Mono {
+                    anchors.right: parent.right
+                    objectName: "cache-age"
+                    readonly property int day: Math.round(Art.dayAt(root.cutoff))
+                    text: day + (day === 1 ? " day" : " days")
+                    color: root.cutoffColor
+                    font.pixelSize: root.narrow ? 14 : 16
+                }
+            }
+        }
+
+        Rectangle {
+            id: chart
+            width: parent.width
+            height: Math.max(202, Math.min(234, Math.round(width * .5)))
+            color: "#090b0f"
+            radius: 6
+
+            Canvas {
+                id: plot
+                objectName: "cache-profile"
+                anchors.fill: parent
+                anchors.margins: 1
+                readonly property var art: width > 0 && height > 0 && root.snapshot
+                    ? Art.build(width, height, root.pixelSize, root.dither, root.ridgeHeight, root.snapshot.groups) : null
+                readonly property var paintState: ({
+                    pixelSize: root.pixelSize, cutoffColor: root.cutoffColor.toString(), cut: root.cutoff,
+                    hiding: root.hiding, attention: root.attention, glow: root.glow,
+                    phase: root.phase, swept: root.swept, actionLight: root.actionLight,
+                    showDots: root.dragging || (chartInput.containsMouse && root.attention < 0)
+                })
+                onArtChanged: requestPaint()
+                onPaintStateChanged: requestPaint()
+                onPaint: Art.paint(getContext("2d"), art, width, height, paintState)
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: 6
+                color: "transparent"
+                border.color: chartInput.activeFocus ? root.cutoffColor : "#090b0f"
+            }
+
+            MouseArea {
+                id: chartInput
+                objectName: "cache-cutoff"
+                anchors.fill: parent
+                enabled: root.canSelect
+                activeFocusOnTab: enabled
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton
+                cursorShape: enabled ? Qt.SizeHorCursor : Qt.ArrowCursor
+                Accessible.role: Accessible.Slider
+                Accessible.name: "Cutoff in days"
+                Accessible.description: "Older than " + root.age + " days"
+                Accessible.onIncreaseAction: root.chooseDay(Math.min(90, root.age + 1), false)
+                Accessible.onDecreaseAction: root.chooseDay(Math.max(1, root.age - 1), false)
+
+                function inspect(x: real, y: real): void {
+                    root.graphLayer = Art.hit(plot.art, x - plot.x, y - plot.y, root.hiding, root.included);
+                }
+
+                onPressed: mouse => {
+                    root.graphLayer = -1;
+                    root.scrub(mouse.x);
+                    root.dragging = true;
+                }
+                onPositionChanged: mouse => {
+                    if (pressed) root.scrub(mouse.x);
+                    else inspect(mouse.x, mouse.y);
+                }
+                onReleased: mouse => {
+                    root.cutoffDuration = 100;
+                    root.dragging = false;
+                    inspect(mouse.x, mouse.y);
+                }
+                onCanceled: root.dragging = false
+                onExited: root.graphLayer = -1
+                Keys.onLeftPressed: root.chooseDay(Math.min(90, root.age + 1), false)
+                Keys.onRightPressed: root.chooseDay(Math.max(1, root.age - 1), false)
+                Keys.onUpPressed: root.chooseDay(Math.min(90, root.age + 1), false)
+                Keys.onDownPressed: root.chooseDay(Math.max(1, root.age - 1), false)
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Home || event.key === Qt.Key_End) {
+                        root.chooseDay(event.key === Qt.Key_Home ? 90 : 1, false);
+                        event.accepted = true;
+                    }
+                }
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: 44
+
+            Repeater {
+                model: root.ages
+
+                delegate: Controls.AbstractButton {
+                    id: preset
+                    required property int modelData
+                    required property int index
+                    width: 44
+                    height: parent.height
+                    x: index === 0 ? 0 : index === 3 ? parent.width - width : Art.position(modelData) * parent.width - width / 2
+                    enabled: root.canSelect
+                    hoverEnabled: true
+                    Accessible.name: "Older than " + modelData + (modelData === 1 ? " day" : " days")
+                    onClicked: root.chooseDay(modelData, true)
+                    onHoveredChanged: {
+                        if (hovered) root.shortcutHover = modelData;
+                        else if (root.shortcutHover === modelData) root.shortcutHover = -1;
+                    }
+                    onVisualFocusChanged: {
+                        if (visualFocus) root.shortcutFocus = modelData;
+                        else if (root.shortcutFocus === modelData) root.shortcutFocus = -1;
+                    }
+
+                    contentItem: Mono {
+                        text: preset.modelData + "d"
+                        color: preset.modelData === root.age || preset.hovered ? root.cutoffColor : "#aaaeb9"
+                        verticalAlignment: Text.AlignVCenter
+                        horizontalAlignment: preset.index === 0 ? Text.AlignLeft : preset.index === 3 ? Text.AlignRight : Text.AlignHCenter
+                    }
+                    background: Rectangle {
+                        color: "transparent"
+                        radius: 4
+                        border.color: preset.visualFocus ? root.cutoffColor : "transparent"
+                    }
+                }
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: root.compact ? 72 : 80
+
+            Row {
+                id: categoryRow
+                anchors.top: parent.top
+                anchors.topMargin: root.compact ? 6 : 10
+                width: parent.width
+                spacing: root.compact ? 4 : 18
+
+                Repeater {
+                    model: 3
+
+                    delegate: Controls.AbstractButton {
+                        id: category
+                        required property int index
+                        readonly property var appearance: Art.category(index)
+                        readonly property bool included: root.included[index]
+                        readonly property bool lit: root.attention === index
+                        width: (categoryRow.width - 2 * categoryRow.spacing) / 3
+                        height: 48
+                        enabled: root.canSelect
+                        hoverEnabled: true
+                        Accessible.checkable: true
+                        Accessible.checked: included
+                        Accessible.name: appearance.name + ", " + root.sizeLabel(root.displayed.amounts[index] ?? 0)
+                        onClicked: root.toggleCategory(index)
+                        onHoveredChanged: {
+                            if (hovered) root.hoverLayer = index;
+                            else if (root.hoverLayer === index) root.hoverLayer = -1;
+                        }
+                        onVisualFocusChanged: {
+                            if (visualFocus) root.keyboardLayer = index;
+                            else if (root.keyboardLayer === index) root.keyboardLayer = -1;
+                        }
+
+                        contentItem: Item {
+                            Rectangle {
+                                id: swatch
+                                x: 0; y: 8
+                                width: root.narrow ? 13 : 14
+                                height: width
+                                radius: 3
+                                color: category.included ? category.appearance.color : "transparent"
+                                border.color: category.included ? color : "#656671"
+                                Icon {
+                                    kind: "check"
+                                    width: 14; height: 14
+                                    ink: "#121314"
+                                    visible: category.included
+                                }
+                            }
+
+                            Label {
+                                x: swatch.width + (root.narrow ? 4 : 8)
+                                y: 6
+                                width: Math.max(0, parent.width - x)
+                                text: category.appearance.name
+                                font.pixelSize: root.narrow ? 11 : root.compact ? 13 : 14
+                                color: category.lit && category.included ? category.appearance.color
+                                    : category.included ? "#f4f4f5" : "#9698a4"
+                            }
+
+                            Mono {
+                                x: root.narrow ? 0 : swatch.width + 8
+                                y: 29
+                                width: Math.max(0, parent.width - x)
+                                text: root.sizeLabel(root.displayed.amounts[category.index] ?? 0)
+                                color: category.lit && category.included ? "#eef0f7"
+                                    : category.included ? "#c5c8d1" : "#9698a4"
+                                font.pixelSize: root.compact ? 11 : 13
+                            }
+                        }
+
+                        background: Rectangle {
+                            color: "transparent"
+                            radius: 4
+                            border.color: category.visualFocus ? root.cutoffColor : "transparent"
+                        }
+                    }
+                }
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: root.narrow ? (details.height + 82) : root.compact ? 72 : 78
+
+            Rectangle { width: parent.width; height: 1; color: "#2b2c30" }
+
+            Column {
+                id: details
+                x: 0
+                y: root.narrow ? 11 : Math.round((parent.height - height) / 2)
+                width: root.narrow ? parent.width : Math.max(1, parent.width - actionButton.width - 8)
+                spacing: 3
+
+                Label {
+                    objectName: "cache-status"
+                    width: parent.width
+                    horizontalAlignment: root.narrow ? Text.AlignHCenter : Text.AlignLeft
+                    text: root.footerLabel
+                    font.pixelSize: root.compact ? 12 : 13
+                    color: "#c5c8d1"
+                }
+
+                Label {
+                    visible: root.snapshot !== null && (root.snapshot.partial || disk.error.length > 0)
+                    width: parent.width
+                    horizontalAlignment: root.narrow ? Text.AlignHCenter : Text.AlignLeft
+                    text: disk.error ? "Last cache reading" : "Partial cache reading"
+                    font.pixelSize: 11
+                    color: "#aaaeb9"
+                }
+            }
+
+            Controls.AbstractButton {
+                id: actionButton
+                objectName: "cache-sweep"
+                anchors.right: parent.right
+                y: root.narrow ? details.y + details.height + 12 : Math.round((parent.height - height) / 2)
+                width: root.narrow ? parent.width : root.compact ? 129 : 146
+                height: 40
+                enabled: root.swept || (root.exact.files > 0 && !root.dragging)
+                text: root.swept ? "Undo" : "Preview sweep"
+                hoverEnabled: true
+                onClicked: root.toggleSweep()
+                onHoveredChanged: if (!hovered) root.suppressActionHint = false
+                onVisualFocusChanged: if (!visualFocus) root.suppressActionHint = false
+
+                contentItem: Item {
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: root.compact ? 6 : 8
+
+                        Icon {
+                            kind: root.swept ? "undo" : "sweep"
+                            ink: root.swept ? root.cutoffColor : "#f4f4f5"
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Label {
+                            text: actionButton.text
+                            font.pixelSize: root.compact ? 12 : 13
+                            color: root.swept ? root.cutoffColor : "#f4f4f5"
+                        }
+                    }
+                }
+
+                background: Rectangle {
+                    color: actionButton.hovered ? "#303135" : "#242528"
+                    radius: 7
+                    border.color: actionButton.visualFocus ? root.cutoffColor : "#414145"
+                }
+
+                opacity: enabled ? 1 : .5
+            }
+        }
+    }
+}

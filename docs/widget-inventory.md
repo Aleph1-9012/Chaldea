@@ -1,6 +1,6 @@
 # Widget inventory
 
-The library contains 46 published widgets across seven families. All have native QML exports and are included in production builds. Sliders expose a percentage value and user-change signal for a host model. Keep this inventory and the main README's overview aligned with the catalog; `make check` prints the current totals. Each distinct design has its own catalog entry, preview document, thumbnail, and settings. Palettes and other appearance controls remain settings. Archive paths identify source provenance; the original archive is not required to build this repository.
+The library contains 50 published widgets across seven families. Each has a native QML export, a preview, a thumbnail and settings. Keep this inventory and the main README aligned with the catalog. `make check` prints the current totals. Archive paths identify source provenance. The original archive is not required to build the repository.
 
 [Sea turtle](../widgets/interactive-art/sea-turtle/README.md), identified as `interactive-art-sea-turtle`, is published with a native Quickshell export and browser preview sharing its vector artwork and skeleton. Its preview bundle and native export retain the reference-derived artwork notice. The earlier Tidal turtle and Skeleton studies are kept outside this repository and do not appear in previews or builds.
 
@@ -17,13 +17,23 @@ Open a design with `/?widget=<widget-id>`. Each widget has its own in-memory sta
 
 ## Threads
 
-The three [Threads](../widgets/threads/README.md) previews use sample data. The native exports browse local files, search by name, and route playback streams.
+The five [Threads](../widgets/threads/README.md) previews use sample data. The native exports browse local files, search by name, route playback streams, move windows and inspect processes.
 
 | Widget | Preview ID |
 | --- | --- |
 | [File Map](../widgets/threads/file-map/README.md) | `threads-file-map` |
 | [Search Trails](../widgets/threads/search-trails/README.md) | `threads-search-trails` |
 | [Audio Routing](../widgets/threads/audio-routing/README.md) | `threads-audio-routing` |
+| [Workspace Orbit](../widgets/threads/workspace-orbit/README.md) | `threads-workspace-orbit` |
+| [Process Tree](../widgets/threads/process-tree/README.md) | `threads-process-tree` |
+
+## Storage
+
+| Widget | Preview ID |
+| --- | --- |
+| [Drive storage](../widgets/storage/drive/README.md) | `storage-drive` |
+| [Cache Sweep](../widgets/storage/cache-sweep/README.md) | `storage-cache-sweep` |
+| [Snapshot Stack](../widgets/storage/snapshot-stack/README.md) | `storage-snapshot-stack` |
 
 ## Native families
 
@@ -68,8 +78,8 @@ The Lockscreens family, including Phase Lock, was retired on 4 November 2026 at 
 | Player | 5 |
 | Quick notes | 6 |
 | Sliders | 11 |
-| Storage | 1 |
-| Threads | 3 |
+| Storage | 3 |
+| Threads | 5 |
 
 ### Retained source pages
 

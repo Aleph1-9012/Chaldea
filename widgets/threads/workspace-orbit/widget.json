@@ -1,0 +1,95 @@
+{
+  "id": "threads-workspace-orbit",
+  "title": "Workspace Orbit",
+  "summary": "Switch workspaces, focus windows, and move windows along a field of animated threads.",
+  "category": "Threads",
+  "tags": ["workspaces", "windows", "navigation"],
+  "status": "published",
+  "preview": "preview/index.html",
+  "thumbnail": "thumbnail.webp",
+  "usage": "README.md",
+  "settings": [
+    {
+      "key": "accent",
+      "label": "Active thread",
+      "type": "color",
+      "default": "#ffbf72",
+      "group": "Appearance"
+    },
+    {
+      "key": "quiet",
+      "label": "Background threads on hover (%)",
+      "type": "number",
+      "default": 26,
+      "min": 12,
+      "max": 60,
+      "step": 2,
+      "group": "Appearance"
+    },
+    {
+      "key": "fibers",
+      "label": "Thread density (%)",
+      "type": "number",
+      "default": 100,
+      "min": 60,
+      "max": 150,
+      "step": 5,
+      "group": "Appearance"
+    },
+    {
+      "key": "flow",
+      "label": "Workspace flow (ms)",
+      "type": "number",
+      "default": 820,
+      "min": 460,
+      "max": 1350,
+      "step": 10,
+      "group": "Motion"
+    },
+    {
+      "key": "flex",
+      "label": "Thread flex (%)",
+      "type": "number",
+      "default": 100,
+      "min": 40,
+      "max": 160,
+      "step": 5,
+      "group": "Motion"
+    },
+    {
+      "key": "settle",
+      "label": "Snap duration (ms)",
+      "type": "number",
+      "default": 360,
+      "min": 210,
+      "max": 520,
+      "step": 10,
+      "group": "Motion"
+    },
+    {
+      "key": "speed",
+      "label": "Drift (%)",
+      "type": "number",
+      "default": 85,
+      "min": 0,
+      "max": 150,
+      "step": 5,
+      "group": "Motion"
+    }
+  ],
+  "publicFiles": [
+    { "source": "preview/index.html", "path": "preview/index.html" },
+    { "source": "preview/style.css", "path": "preview/style.css" },
+    { "source": "preview/adapter.js", "path": "preview/adapter.js" },
+    { "source": "thumbnail.webp", "path": "thumbnail.webp" },
+    { "source": "LICENSE", "path": "LICENSE" }
+  ],
+  "exports": [
+    { "source": "qml/Widget.qml.tmpl", "path": "Widget.qml", "kind": "template" },
+    { "source": "qml/shell.qml", "path": "shell.qml", "kind": "file" },
+    { "source": "qml/OrbitData.qml", "path": "OrbitData.qml", "kind": "file" },
+    { "source": "qml/OrbitArt.js", "path": "OrbitArt.js", "kind": "file" },
+    { "source": "README.md", "path": "README.md", "kind": "file" },
+    { "source": "LICENSE", "path": "LICENSE", "kind": "file" }
+  ]
+}

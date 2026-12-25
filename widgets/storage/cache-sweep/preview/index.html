@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Cache sweep</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-preview-width="548">
+  <section id="cs-sweep" aria-label="Cache sweep">
+    <header>
+      <h2>Cache sweep</h2>
+      <span class="sw-directory"><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M2 5V3.5h5L9 6h6.5V14H2zM2 7.5h13.5"/></svg><span>~/.cache</span></span>
+    </header>
+    <div class="sw-readout">
+      <div><span class="sw-total">0.00</span><span class="sw-unit">GB</span><span class="sw-caption">reclaimable</span></div>
+      <label for="cs-age"><span class="sw-threshold">Older than</span><span class="sw-age">30 days</span></label>
+    </div>
+    <div class="sw-profile">
+      <canvas aria-hidden="true"></canvas>
+      <input id="cs-age" type="range" min="1" max="90" step="1" value="30" dir="rtl" aria-label="Time since last modification in days">
+    </div>
+    <div class="sw-ticks" role="group" aria-label="Age shortcuts">
+      <button data-age="90" type="button">90d</button>
+      <button data-age="60" type="button">60d</button>
+      <button data-age="30" type="button">30d</button>
+      <button data-age="1" type="button">1d</button>
+    </div>
+    <div class="sw-layers" role="group" aria-label="Include in sweep"></div>
+    <footer>
+      <div class="sw-summary"></div>
+      <span class="sw-announcement" role="status" aria-live="polite" aria-atomic="true"></span>
+      <button class="sw-go" type="button">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 8 5-5m-7 3 4 4-2 3-6-5zM6 8c0 2-1.5 4-4 5 3 3 7 4 11 3l-1-3m-6 2 2-2"/></svg>
+        <span>Preview sweep</span>
+      </button>
+    </footer>
+  </section>
+  <script src="../preview-runtime.js"></script>
+  <script src="adapter.js"></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+{
+  "id": "storage-cache-sweep",
+  "title": "Cache Sweep",
+  "summary": "Explore which cache files fall beyond an age cutoff and preview a reversible sweep across three categories.",
+  "category": "Storage",
+  "tags": ["storage", "cache", "filesystem"],
+  "status": "published",
+  "preview": "preview/index.html",
+  "thumbnail": "thumbnail.webp",
+  "usage": "README.md",
+  "settings": [
+    {
+      "key": "pixelSize",
+      "label": "Pixel size",
+      "type": "number",
+      "default": 2,
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "group": "Style"
+    },
+    {
+      "key": "dither",
+      "label": "Dither",
+      "type": "number",
+      "default": 72,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "group": "Style"
+    },
+    {
+      "key": "ridgeHeight",
+      "label": "Ridge height",
+      "type": "number",
+      "default": 104,
+      "min": 78,
+      "max": 114,
+      "step": 1,
+      "group": "Style"
+    },
+    {
+      "key": "cutoffColor",
+      "label": "Cutoff line",
+      "type": "color",
+      "default": "#ffca84",
+      "group": "Style"
+    },
+    {
+      "key": "sweepDuration",
+      "label": "Sweep duration",
+      "type": "number",
+      "default": 1800,
+      "min": 900,
+      "max": 2800,
+      "step": 20,
+      "group": "Motion"
+    },
+    {
+      "key": "categoryDuration",
+      "label": "Category transition",
+      "type": "number",
+      "default": 640,
+      "min": 300,
+      "max": 1100,
+      "step": 20,
+      "group": "Motion"
+    }
+  ],
+  "publicFiles": [
+    { "source": "preview/index.html", "path": "preview/index.html" },
+    { "source": "preview/style.css", "path": "preview/style.css" },
+    { "source": "preview/adapter.js", "path": "preview/adapter.js" },
+    { "source": "thumbnail.webp", "path": "thumbnail.webp" },
+    { "source": "LICENSE", "path": "LICENSE" }
+  ],
+  "exports": [
+    { "source": "qml/Widget.qml.tmpl", "path": "Widget.qml", "kind": "template" },
+    { "source": "qml/CacheArt.js", "path": "CacheArt.js", "kind": "file" },
+    { "source": "qml/CacheData.qml", "path": "CacheData.qml", "kind": "file" },
+    { "source": "qml/shell.qml", "path": "shell.qml", "kind": "file" },
+    { "source": "cache.py", "path": "cache.py", "kind": "file" },
+    { "source": "README.md", "path": "README.md", "kind": "file" },
+    { "source": "LICENSE", "path": "LICENSE", "kind": "file" }
+  ]
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Process Tree</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-preview-width="470">
+<section id="ct-grove" aria-label="Process tree">
+  <div class="grove-field">
+    <canvas class="grove-grain" aria-hidden="true"></canvas>
+    <canvas class="grove-canvas" aria-hidden="true"></canvas>
+    <button class="grove-branch cursor-interaction" type="button" data-process="firefox"><span>Firefox</span></button>
+    <button class="grove-branch cursor-interaction" type="button" data-process="neovim"><span>Neovim</span></button>
+    <button class="grove-branch cursor-interaction" type="button" data-process="render"><span>Render</span></button>
+    <button class="grove-branch cursor-interaction" type="button" data-process="cargo"><span>Cargo</span></button>
+    <button class="grove-branch cursor-interaction" type="button" data-process="backup"><span>Backup</span></button>
+    <span class="grove-root grove-mono">session</span>
+  </div>
+  <div class="grove-foot" role="group" aria-label="CPU usage by process">
+    <div class="grove-summary">
+      <span class="grove-name">Blender render</span>
+      <span class="grove-total"><span class="grove-unit">CPU</span> <span data-cpu>78%</span></span>
+      <button type="button" class="grove-action cursor-interaction"><span data-action>Pause group</span></button>
+    </div>
+    <div class="grove-workers"></div>
+    <button type="button" class="grove-more cursor-interaction" aria-expanded="false" aria-controls="grove-extra" data-more>
+      <span class="grove-worker-label"><span data-rest>6 more</span></span>
+      <span class="grove-meter" aria-hidden="true"></span>
+      <span class="grove-number" data-combined></span>
+      <span class="grove-chevron" aria-hidden="true"></span>
+    </button>
+    <div class="grove-extra" id="grove-extra" hidden inert></div>
+    <span class="grove-hidden" role="status" aria-live="polite" aria-atomic="true"></span>
+    <template>
+      <div class="grove-row">
+        <button type="button" class="grove-inspect cursor-interaction" aria-pressed="false">
+          <span class="grove-worker-label"><span data-child></span></span>
+          <span class="grove-meter" aria-hidden="true"></span>
+          <span class="grove-number" data-share></span>
+        </button>
+        <button type="button" class="grove-hold cursor-interaction" data-toggle-worker>Pause</button>
+      </div>
+    </template>
+  </div>
+</section>
+<script src="../preview-runtime.js"></script>
+<script src="adapter.js"></script>
+</body>
+</html>

@@ -18,9 +18,13 @@ interface ThumbnailFrame {
 // Capture the widget itself when its preview page includes extra space or demo controls.
 const frames = new Map<string, ThumbnailFrame>([
   ['storage-drive', { selector: '.cs-storage', viewportWidth: 800, padding: 20 }],
+  ['storage-cache-sweep', { selector: '#cs-sweep', viewportWidth: 548, padding: 18 }],
+  ['storage-snapshot-stack', { selector: '#snapshot-stack', viewportWidth: 690, padding: 0 }],
   ['threads-file-map', { selector: '.loom-stage', viewportWidth: 736, padding: 0 }],
   ['threads-search-trails', { selector: '.loom-stage', viewportWidth: 736, padding: 0 }],
   ['threads-audio-routing', { selector: '.loom-stage', viewportWidth: 736, padding: 0 }],
+  ['threads-workspace-orbit', { selector: '#ct-orbit', viewportWidth: 470, padding: 16 }],
+  ['threads-process-tree', { selector: '#ct-grove', viewportWidth: 470, padding: 16 }],
   ['quick-notes-console', { selector: '#ts-notes-c', viewportWidth: 800, padding: 20 }],
   ['interactive-art-fish-murmuration', { selector: 'canvas', viewportWidth: 968, padding: 64, background: { r: 3, g: 3, b: 3, a: 1 } }],
   ['interactive-art-sea-turtle', { selector: 'canvas', viewportWidth: 1280, canvasWidth: 1280, pixelWidth: 3200, padding: 0, background: { r: 254, g: 251, b: 244, a: 1 } }],

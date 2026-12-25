@@ -1,12 +1,14 @@
 # Threads
 
-Open [Threads in the library](https://chaldea.vercel.app/?page=library&family=Threads) to try and download the widgets. Each download includes a native export, a launcher, usage instructions and the 0BSD license. Keep the three downloads in separate directories.
+Open [Threads in the library](https://chaldea.vercel.app/?page=library&family=Threads) to try and download the widgets. Each download includes a native export, a launcher, usage instructions and the 0BSD license. Keep each download in a separate directory.
 
 - [File Map](file-map/README.md) opens the home directory, maps real entries and lets you navigate, filter names and inspect files.
 - [Search Trails](search-trails/README.md) searches local filenames and folder names and groups results by location.
 - [Audio Routing](audio-routing/README.md) controls the output, volume and mute state of individual playback streams through a PulseAudio-compatible server.
+- [Workspace Orbit](workspace-orbit/README.md) displays windows on Hyprland workspaces 1–4. Drag a window to move it and use Undo to move it back.
+- [Process Tree](process-tree/README.md) groups Linux desktop apps and their child processes. Select a branch to inspect CPU usage or pause supported workers.
 
-All three open without a title bar or header. File Map and Search Trails show their controls when you click empty space in the graph. Audio Routing keeps the selected route, waveform and mute control below the cables.
+The widgets open without a title bar or header. File Map and Search Trails show their controls when you click empty space in the graph. Audio Routing keeps the selected route, waveform and mute control below the cables.
 
 The browser versions use built-in examples. Only the downloaded widgets access local files or audio services. Visual settings from the customizer apply to both versions.
 
@@ -14,11 +16,15 @@ The original HTML studies use the second and fourth clips in [the motion referen
 
 ## Native files
 
-All three include the same launcher, button and asynchronous process wrapper from `_shared/qml/`. File Map and Search Trails share field interactions and drawing functions. File Map carries a local panel override so its Open action reveals the file in the desktop file manager. Search Trails keeps the original Open action. Each widget owns its template, desktop data source and README. The browser and native variants keep separate rendering adapters.
+File Map, Search Trails and Audio Routing include the same launcher, button and asynchronous process wrapper from `_shared/qml/`. File Map and Search Trails share field interactions and drawing functions. File Map carries a local panel override so its Open action reveals the file in the desktop file manager. Search Trails keeps the original Open action. Each widget owns its template, desktop data source and README. The browser and native variants keep separate rendering adapters.
 
 The Wayland launcher requests the [bottom layer](https://quickshell.org/docs/v0.3.0/types/Quickshell.Wayland/WlrLayershell/) with on-demand keyboard focus and zero exclusive zone. File Map sits on the left, Search Trails in the center and Audio Routing on the right. Other Qt platforms use frameless tool windows that request a position below normal windows.
 
 ## Verification
+
+Workspace Orbit (`585af8c89769`) and Process Tree (`2fc1784a7b9f`) loaded offscreen in Quickshell 0.3.2 with Qt 6.12.1. Both passed Qt lint. Chromium checked the web interactions at 1440 and 390 pixels and compared desktop downloads with the generated files. Private Hyprland socket fixtures exercised focus, moves, undo and closed windows in both legacy and Lua modes. Process Tree tests used synthetic process records and simulated signals, including a restart with paused workers. These checks did not move live windows, signal desktop apps or verify live compositor placement.
+
+### File Map, Search Trails and Audio Routing
 
 Generated with the shared Chaldea generator. All three launchers loaded on Quickshell 0.3.2 with Qt 6.12.1 offscreen and software rendering in private XDG directories. Qt 6 qmllint passed. Chromium checked the desktop and 390 px layouts and compared every default download with the exported files.
 

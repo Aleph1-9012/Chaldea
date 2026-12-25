@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Workspace Orbit</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body data-preview-width="470">
+    <main id="ct-orbit" aria-label="Workspace orbit">
+      <div class="wo-field">
+        <canvas class="wo-sky" aria-hidden="true"></canvas>
+        <canvas class="wo-threads" aria-hidden="true"></canvas>
+        <div class="wo-spaces" role="group" aria-label="Workspaces"></div>
+        <div class="wo-apps" role="group" aria-label="Windows"></div>
+      </div>
+      <div class="wo-bar">
+        <div class="wo-meta">
+          <label class="wo-choose">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+              <rect x="2.5" y="3" width="15" height="14" rx="2" />
+              <path d="M3 7h14M9 7v10" />
+            </svg>
+            <span></span>
+            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="m3 5 3 3 3-3" /></svg>
+            <select aria-label="Focus a window"></select>
+          </label>
+          <div class="wo-note" role="status"></div>
+        </div>
+        <div class="wo-actions">
+          <button type="button" aria-label="Undo move" class="wo-shift" hidden>
+            <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="m7 3-5 5 5 5M3 8h9a5 5 0 1 1 0 10H9" />
+            </svg>
+            Undo
+          </button>
+          <button type="button" class="wo-command">Move ↗</button>
+        </div>
+      </div>
+    </main>
+    <script src="../preview-runtime.js"></script>
+    <script src="adapter.js"></script>
+  </body>
+</html>

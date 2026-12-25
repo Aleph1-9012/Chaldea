@@ -1,0 +1,397 @@
+// SPDX-License-Identifier: 0BSD
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls.Basic as Controls
+import Quickshell.Io
+import "StackArt.js" as Art
+
+Rectangle {
+    id: root
+    readonly property int desktopColumn: 2
+    property string ink: {{ink}}
+    property int paneOpacity: {{opacity}}
+    property int pitch: {{pitch}}
+    property int slide: {{slide}}
+    property int fade: {{fade}}
+    property int speed: {{speed}}
+    property int duration: {{duration}}
+    property int change: {{change}}
+    property int copySpeed: {{copySpeed}}
+    readonly property bool reduced: Application.styleHints.accessibility?.motionPreference === (Qt.ReducedMotion ?? -1)
+    implicitWidth: 690
+    implicitHeight: Math.max(248, Math.round(width * 392 / 660))
+    color: "black"
+    clip: true
+    focus: true
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Snapshot Stack"
+    Accessible.description: records.length ? filename + ", " + records[selected].time : "Track a text file"
+
+    property var records: []
+    property var layers: []
+    property var geometry: null
+    property var deferred: null
+    property string path: ""
+    property string filename: ""
+    readonly property string folder: path.slice(0, path.lastIndexOf("/") + 1)
+    property string message: ""
+    property bool busy: false
+    property bool picking: false
+    property int selected: 0
+    property int displayed: 0
+    property int fromIndex: 0
+    property int copied: -1
+    property int copyInk: -1
+    property int original: 0
+    property bool copyFront: false
+    readonly property int rearIndex: copyFront ? original : copied
+    property bool opened: false
+    property string over: ""
+    property real opening: 0
+    property real split: 0
+    property real exchange: 0
+    property real lift: 0
+    property real peek: 0
+    property real tuck: 0
+    property real marker: 0
+    property real emphasis: 0
+    property real morph: 1
+    property real dragIndex: -1
+    property bool moving: false
+
+    function animate(): void {
+        moving = true;
+        surface.requestPaint();
+    }
+
+    function notify(text: string): void {
+        message = text;
+        notice.restart();
+    }
+
+    function request(action: string): void {
+        if (busy || !worker.running) return;
+        busy = true;
+        worker.write(JSON.stringify({action, key: records[selected]?.key, path: input.text.trim()}) + "\n");
+    }
+
+    function applyHistory(data: var): void {
+        const changed = path !== data.path;
+        const previous = records[selected]?.key;
+        const latest = !records.length || selected === records.length - 1;
+        path = data.path;
+        filename = data.name || "";
+        const next = data.versions.map((item, index) => Object.assign({index}, item));
+        const retained = next.findIndex(item => item.key === previous);
+        selected = changed || latest || retained < 0 ? Math.max(0, next.length - 1) : retained;
+        records = next;
+        layers = next.map((item, index) => ({
+            index, item, hover: 0, mark: 0,
+            focus: {value: Number(selected === index)}, above: {value: Number(index > selected)}
+        }));
+        displayed = selected;
+        fromIndex = selected;
+        marker = selected;
+        morph = 1;
+        geometry = null;
+        deferred = null;
+        const accepted = picking && records.length > 0;
+        picking = !records.length;
+        input.text = path || "~/.config/hypr/hyprland.conf";
+        if (accepted) root.forceActiveFocus();
+        animate();
+    }
+
+    function receive(data: var): void {
+        if (!data.background) busy = false;
+        if (data.error) {
+            notify(data.error);
+        } else if (data.versions) {
+            // Keep the user’s place while inspecting an older version.
+            if (data.background && (opened || picking || copied >= 0)) deferred = data;
+            else applyHistory(data);
+        } else if (data.restored !== undefined) {
+            copied = records.findIndex(item => item.key === data.restored);
+            copyInk = copied;
+            notify("Saved " + data.destination);
+        } else if (data.undone || data.kept) {
+            if (copyFront && data.undone) selectVersion(original, false);
+            copyFront = false;
+            copied = -1;
+            notify(data.kept ? "Kept the restored file" : "Copy removed");
+        }
+        animate();
+    }
+
+    Process {
+        id: worker
+        command: ["python3", "-I", decodeURIComponent(Qt.resolvedUrl("snapshots.py").toString().slice(7))]
+        stdinEnabled: true
+        running: true
+        stdout: SplitParser {
+            onRead: line => {
+                try {
+                    root.receive(JSON.parse(line));
+                } catch (error) {
+                    root.busy = false;
+                    root.notify("Could not load snapshots.");
+                    console.warn(error);
+                }
+            }
+        }
+        onExited: {
+            root.busy = false;
+            root.message = "Snapshot helper stopped. Check Python 3 and snapshots.py.";
+        }
+    }
+
+    function display(index: int): void {
+        if (index < 0 || index >= records.length || displayed === index) return;
+        fromIndex = morph < .4 ? fromIndex : displayed;
+        displayed = index;
+        morph = opened && !reduced ? 0 : 1;
+        animate();
+    }
+
+    function hover(target: string): void {
+        if (over === target) return;
+        over = target;
+        previewDelay.stop();
+        if (target === "rear" || target.startsWith("mark")) previewDelay.restart();
+        else display(selected);
+        animate();
+    }
+
+    Timer {
+        id: previewDelay
+        interval: root.reduced ? 0 : 55
+        onTriggered: root.display(root.over === "rear" ? root.rearIndex : Number(root.over.slice(4)))
+    }
+
+    function selectVersion(index: int, swap: bool): void {
+        if (index < 0 || index >= records.length || busy) return;
+        if (swap) {
+            if (!copyFront) original = selected;
+            copyFront = !copyFront;
+        } else if (index !== selected) {
+            copyFront = false;
+        }
+        previewDelay.stop();
+        over = "";
+        selected = index;
+        display(index);
+        animate();
+    }
+
+    function inspect(show: bool): void {
+        hover("");
+        opened = show;
+        display(selected);
+        animate();
+    }
+
+    function activate(target: string): void {
+        if (busy) return;
+        if (target === "back") inspect(false);
+        else if (target === "action") {
+            hover("");
+            request(copied >= 0 ? "undo" : "restore");
+        } else if (target === "rear") selectVersion(rearIndex, true);
+        else if (target.startsWith("mark")) selectVersion(Number(target.slice(4)), false);
+        else if (target.startsWith("plate")) {
+            const i = Number(target.slice(5));
+            if (i === selected) inspect(true);
+            else selectVersion(i, false);
+        }
+    }
+
+    function pick(): void {
+        if (copied >= 0) {
+            notify("U to undo or C to keep the restored copy first.");
+            return;
+        }
+        inspect(false);
+        picking = true;
+        input.forceActiveFocus();
+        input.selectAll();
+    }
+
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Escape && picking && records.length) {
+            picking = false;
+            root.forceActiveFocus();
+        } else if (event.key === Qt.Key_L && (event.modifiers & Qt.ControlModifier)) pick();
+        else if (picking || !records.length) return;
+        else if (event.key === Qt.Key_Escape) inspect(false);
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) inspect(true);
+        else if (event.key === Qt.Key_Home) selectVersion(0, false);
+        else if (event.key === Qt.Key_End) selectVersion(records.length - 1, false);
+        else if ([Qt.Key_J, Qt.Key_Left, Qt.Key_Down].includes(event.key)) selectVersion(Math.max(0, selected - 1), false);
+        else if ([Qt.Key_K, Qt.Key_Right, Qt.Key_Up].includes(event.key)) selectVersion(Math.min(records.length - 1, selected + 1), false);
+        else if (event.key === Qt.Key_R && opened && copied < 0) activate("action");
+        else if (event.key === Qt.Key_U && copied >= 0) activate("action");
+        else if (event.key === Qt.Key_C && copied >= 0) request("keep");
+        else if (event.key === Qt.Key_Space && opened && copied >= 0) activate("rear");
+        else return;
+        event.accepted = true;
+    }
+
+    FrameAnimation {
+        running: root.moving && root.visible && root.records.length > 0 && !root.picking
+        onTriggered: root.advance(Math.min(64, frameTime * 1000))
+    }
+
+    function advance(dt: real): void {
+        let changed = false;
+        function approach(value, goal, ms, linear) {
+            if (root.reduced || Math.abs(value - goal) < .001) return goal;
+            changed = true;
+            const fraction = linear ? Math.min(1, dt / ms / Math.abs(goal - value)) : 1 - Math.exp(-dt / ms);
+            return value + (goal - value) * fraction;
+        }
+        opening = approach(opening, Number(opened), duration, true);
+        split = approach(split, Number(copied >= 0), 10300 / copySpeed);
+        exchange = approach(exchange, Number(copyFront), 60000 / copySpeed, true);
+        lift = approach(lift, Number(over === "rear"), 96);
+        peek = approach(peek, Number(over === "action" && copied < 0), 90);
+        tuck = approach(tuck, Number(over === "action" && copied >= 0), 90);
+        marker = approach(marker, dragIndex >= 0 ? dragIndex : selected, 50);
+        morph = approach(morph, 1, change * (over === "rear" || over.startsWith("mark") ? .58 : 1), true);
+        emphasis = approach(emphasis, Number(over.startsWith("plate")), 110);
+        const goal = dragIndex >= 0 ? dragIndex : selected;
+
+        for (const layer of layers) {
+            const amount = Math.max(0, 1 - Math.abs(layer.index - goal));
+            const above = Math.max(0, Math.min(1, layer.index - goal));
+            const i = layer.index;
+            layer.focus.value = approach(layer.focus.value, amount, (amount > .5 ? 14000 : 10000) / speed);
+            layer.above.value = approach(layer.above.value, above, 12600 / speed);
+            layer.hover = approach(layer.hover, Number(over === "plate" + i), 96);
+            layer.mark = approach(layer.mark, Number(over === "mark" + i || (over === "rear" && rearIndex === i)), 78);
+        }
+
+        moving = changed;
+        if (!opening && !opened && copied < 0 && !split && deferred) applyHistory(deferred);
+        surface.requestPaint();
+    }
+
+    Canvas {
+        id: surface
+        anchors.centerIn: parent
+        width: Math.round(root.width * 2)
+        height: Math.round(root.height * 2)
+        scale: .5
+        visible: !root.picking
+        onPaint: {
+            const g = getContext("2d");
+            g.reset();
+            g.clearRect(0, 0, width, height);
+            if (!root.layers.length) return;
+            root.geometry = Art.draw(g, root);
+        }
+    }
+
+    MouseArea {
+        id: pointer
+        anchors.fill: parent
+        enabled: !root.picking && root.records.length > 0
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: root.over ? Qt.PointingHandCursor : Qt.ArrowCursor
+        property string target: ""
+        property point start
+        property int origin
+        property bool dragged: false
+        onPressed: mouse => {
+            root.forceActiveFocus();
+            target = Art.hit(root, mouse.x, mouse.y);
+            origin = root.selected;
+            start = Qt.point(mouse.x, mouse.y);
+            dragged = false;
+        }
+        onPositionChanged: mouse => {
+            const hit = Art.hit(root, mouse.x, mouse.y);
+            if (!pressed) {
+                root.hover(hit);
+                return;
+            }
+            const dx = mouse.x - start.x;
+            const dy = mouse.y - start.y;
+            if (!dragged && Math.hypot(dx, dy) < 4) return;
+            dragged = true;
+            root.hover("");
+            let index;
+            if (target.startsWith("mark") && hit.startsWith("mark")) index = Number(hit.slice(4));
+            else if (target === "digits") index = origin + dx / Math.max(32, root.width * .1);
+            else if (!root.opened) index = origin + (Math.abs(dx) >= Math.abs(dy) ? dx / (root.width / 7) : -dy / (root.height / 8));
+            else return;
+            root.dragIndex = Math.max(0, Math.min(root.records.length - 1, index));
+            root.selectVersion(Math.round(root.dragIndex), false);
+        }
+        onReleased: mouse => {
+            root.dragIndex = -1;
+            if (!dragged && mouse.button === Qt.RightButton) root.pick();
+            else if (!dragged && target === Art.hit(root, mouse.x, mouse.y)) root.activate(target);
+            root.animate();
+        }
+        onCanceled: {
+            root.dragIndex = -1;
+            root.selectVersion(origin, false);
+        }
+        onExited: root.hover("")
+    }
+
+    Column {
+        visible: root.picking
+        width: Math.min(420, parent.width - 32)
+        anchors.centerIn: parent
+        spacing: 12
+        Text {
+            text: "Track a text file"
+            font { family: "monospace"; pixelSize: 17 }
+            color: "#eff0ec"
+        }
+        Text {
+            text: "Keep the last six versions in local storage. Choose a file without secrets."
+            width: parent.width
+            wrapMode: Text.WordWrap
+            font.pixelSize: 13
+            color: "#c6cede"
+        }
+        Controls.TextField {
+            id: input
+            width: parent.width
+            placeholderText: "Path to a text file"
+            font.family: "monospace"
+            color: "#eff0ec"
+            background: Rectangle { radius: 4; color: "#11151e"; border.color: input.activeFocus ? root.ink : "#666a76" }
+            onAccepted: if (text.trim()) root.request("track")
+        }
+        Controls.Button {
+            text: "Track file"
+            enabled: !root.busy && input.text.trim().length > 0
+            onClicked: root.request("track")
+        }
+    }
+
+    Timer { id: notice; interval: 3200; onTriggered: root.message = "" }
+    Rectangle {
+        visible: !!root.message
+        color: "#151820"
+        radius: 4
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        width: Math.min(root.width - 10, report.implicitWidth + 20)
+        height: report.height + 8
+        Text {
+            id: report
+            width: parent.width - 16
+            anchors.centerIn: parent
+            text: root.message
+            textFormat: Text.PlainText
+            font { family: "monospace"; pixelSize: 11 }
+            color: root.ink
+            elide: Text.ElideMiddle
+        }
+    }
+}

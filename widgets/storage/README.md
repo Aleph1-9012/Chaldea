@@ -1,8 +1,18 @@
 # Storage
 
+[Cache Sweep](cache-sweep/README.md) estimates the space taken up by old build, browser and thumbnail cache files. Select an age and categories to see what a cleanup would affect. Sweep and Undo only change the visualization.
+
+[Snapshot Stack](snapshot-stack/README.md) watches a text file you choose. Browse the last six versions and restore a separate copy without overwriting the source. The plate geometry and pixel numbers are shared between Qt and the browser.
+
+Both use sample data on the website. The native downloads use Python 3 and a bottom-layer launcher on supported Wayland desktops. Save each widget's files in a separate directory.
+
 [Drive storage](drive/README.md) uses a colored dot field to show disk usage and a monochrome timeline for daily readings. Its browser demo and Qt Quick component share the drawing code. The exported Python helper reads mounted filesystems and keeps aggregate history on the user's machine.
 
 ## Native verification
+
+Cache Sweep (`ba1b6ee702dd`) and Snapshot Stack (`1ef9adeb0862`) loaded offscreen in Quickshell 0.3.2 with Qt 6.12.1. Both passed Qt lint. Chromium checked their web interactions at 1440 and 390 pixels and compared desktop downloads with the generated files. A temporary cache verified file ages, counts, byte totals, symlink exclusion and sweep reversal. Temporary text files exercised the six-version limit, byte-exact restoration, copy conflicts and Undo after changes or replacement. These checks did not use a live Wayland desktop.
+
+### Drive storage
 
 Revision `c9eb0133e747dad9364f8d24e59e6e709275fb99fffc2f9f2eb89c04ecaab9b1` ran in Quickshell 0.3.2 with Qt 6.12.0, the offscreen platform and isolated XDG directories. The generated component selected and scanned a mounted Linux volume, displayed folder sizes totaling its used space, and responded to chart clicks and keyboard history selection at desktop and compact widths. The browser checks covered a 1280 px and a 390 px viewport and compared all eight downloaded files with the generator at default and customized settings. A temporary database exercised daily updates and 30-day retention. The native check used software rendering.
 

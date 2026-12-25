@@ -19,8 +19,8 @@
     ['Quick notes', 'Write, edit, and switch between your notes.'],
     ['Player', 'Media controls for whatever is playing.'],
     ['Sliders', 'Fine controls. Set the level.'],
-    ['Storage', 'Inspect drive usage and compare daily readings.'],
-    ['Threads', 'Trace files, explore search results and route audio.'],
+    ['Storage', 'Check drive usage, preview cache cleanup and compare file versions.'],
+    ['Threads', 'Explore files, route audio and manage windows and processes.'],
   ]);
   const glyphPreviews = ['glyphs-glyph-bay-typing', 'glyphs-oblique-ligatures', 'lockscreen-reactive-lockscreen-studies-sh-6c6cb4', 'lockscreen-reactive-lockscreen-studies-st-69ba9c'];
   const entries = $derived(widgets.filter(widget => widget.category === family).sort((a, b) => presentation(a).title.localeCompare(presentation(b).title)));

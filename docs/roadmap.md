@@ -8,7 +8,9 @@ The tooling is complete for anonymous browsing, customization, copying, and down
 
 All seven families have native QML exports. They include Quick notes, Player, Glyphs, Interactive art, Sliders, Storage, and Threads. [Drive storage](../widgets/storage/drive/README.md) displays Linux filesystem counters, on-demand folder measurements and 30 days of local history. The Sliders family preserves the supplied Comb, Slats, Stipple Blade, Weave, Louvers, Membrane, Braid, Fuse, Lattice, Field, and Interference designs as separate controls. At the owner's request, the Lockscreens family was retired from the site and catalog. Its sources, including local preview edits, are archived outside this repository. The glyph designs extracted from that family remain available with their existing IDs and settings keys. [The inventory](widget-inventory.md) has the counts.
 
-[Threads](../widgets/threads/README.md) adds three downloadable Quickshell widgets. File Map browses directories, Search Trails groups local filename matches by folder, and Audio Routing controls playback streams. The web previews use examples. The desktop widgets read local files and audio streams on demand.
+[Threads](../widgets/threads/README.md) includes File Map, Search Trails, Audio Routing, Workspace Orbit and Process Tree. Workspace Orbit moves windows between Hyprland workspaces. Process Tree displays application branches and lets you pause supported processes. The web previews use examples.
+
+[Storage](../widgets/storage/README.md) also includes Cache Sweep and Snapshot Stack. Cache Sweep reads file ages in recognized cache directories and previews a cleanup. Snapshot Stack tracks changes to a user-selected text file and restores separate copies.
 
 [Fish murmuration](../widgets/interactive-art/fish-murmuration/README.md) draws its animation in shared browser and Qt code with pointer interaction, adjustable speed, and native QML export. It is included in production builds. The supplied video is kept only as a private reference outside the repository.
 

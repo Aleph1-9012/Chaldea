@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Snapshot Stack</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-preview-width="690">
+<div id="snapshot-stack">
+  <section aria-label="Snapshot Stack" class="stack">
+    <canvas aria-hidden="true"></canvas>
+    <div class="browse">
+      <button class="open cursor-interaction" type="button" aria-label="Inspect selected version"></button>
+      <input type="range" min="0" max="5" step="1" value="0" aria-label="Selected file version">
+    </div>
+    <button class="restored cursor-interaction" type="button" aria-label="Select restored snapshot" hidden></button>
+    <div class="proof" hidden>
+      <div class="tools">
+        <button type="button" class="back cursor-interaction">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg>Stack
+        </button>
+        <button type="button" class="restore cursor-interaction">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9a7 7 0 1 1 1.7 5.6M3 4v5h5m2-3v4l3 2"/></svg>
+          <span>Restore a copy</span>
+        </button>
+      </div>
+      <div class="record">
+        <span class="stamp">Nov 18 · <span class="clock"><span class="time"></span></span><svg class="copy-sign" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 11V2H11V5M6 6H16V16H6Z"/></svg></span>
+        <h2>hyprland.conf</h2>
+        <div class="diff">
+          <span class="scope"></span>
+          <code class="minus"></code><code class="plus"></code>
+          <span class="close-scope">}</span>
+        </div>
+      </div>
+      <div class="versions">
+        <input class="timeline" type="range" min="0" max="5" value="0" step="1" aria-label="Snapshot version">
+      </div>
+      <span class="feedback" role="status"></span>
+    </div>
+    <span class="reader" aria-live="polite"></span>
+  </section>
+</div>
+<script src="../preview-runtime.js"></script>
+<script src="../assets/Plates.js"></script>
+<script src="adapter.js"></script>
+</body>
+</html>

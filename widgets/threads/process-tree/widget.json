@@ -1,0 +1,130 @@
+{
+  "id": "threads-process-tree",
+  "title": "Process Tree",
+  "summary": "Trace desktop applications and their child processes, inspect CPU activity and pause supported apps and workers.",
+  "category": "Threads",
+  "tags": ["processes", "cpu", "graph"],
+  "status": "published",
+  "preview": "preview/index.html",
+  "thumbnail": "thumbnail.webp",
+  "usage": "README.md",
+  "settings": [
+    {
+      "key": "accent",
+      "label": "Selected threads",
+      "type": "color",
+      "default": "#ffb966",
+      "group": "Appearance"
+    },
+    {
+      "key": "thread",
+      "label": "Other threads",
+      "type": "color",
+      "default": "#cbc5e5",
+      "group": "Appearance"
+    },
+    {
+      "key": "quiet",
+      "label": "Background threads on hover (%)",
+      "type": "number",
+      "default": 30,
+      "min": 12,
+      "max": 60,
+      "step": 2,
+      "group": "Appearance"
+    },
+    {
+      "key": "weight",
+      "label": "Line weight",
+      "type": "number",
+      "default": 1,
+      "min": 0.6,
+      "max": 1.6,
+      "step": 0.05,
+      "group": "Appearance"
+    },
+    {
+      "key": "foliage",
+      "label": "Foliage (%)",
+      "type": "number",
+      "default": 100,
+      "min": 0,
+      "max": 150,
+      "step": 5,
+      "group": "Appearance"
+    },
+    {
+      "key": "duration",
+      "label": "Branch duration (ms)",
+      "type": "number",
+      "default": 760,
+      "min": 420,
+      "max": 1250,
+      "step": 10,
+      "group": "Motion"
+    },
+    {
+      "key": "transfer",
+      "label": "Process switch (ms)",
+      "type": "number",
+      "default": 880,
+      "min": 500,
+      "max": 1400,
+      "step": 20,
+      "group": "Motion"
+    },
+    {
+      "key": "details",
+      "label": "CPU and child transitions (ms)",
+      "type": "number",
+      "default": 480,
+      "min": 300,
+      "max": 960,
+      "step": 20,
+      "group": "Motion"
+    },
+    {
+      "key": "reveal",
+      "label": "Show more (ms)",
+      "type": "number",
+      "default": 360,
+      "min": 200,
+      "max": 560,
+      "step": 20,
+      "group": "Motion"
+    },
+    {
+      "key": "fade",
+      "label": "Pause and resume (ms)",
+      "type": "number",
+      "default": 680,
+      "min": 360,
+      "max": 1100,
+      "step": 20,
+      "group": "Motion"
+    },
+    {
+      "key": "drifting",
+      "label": "Moving pulses",
+      "type": "boolean",
+      "default": true,
+      "group": "Motion"
+    }
+  ],
+  "publicFiles": [
+    { "source": "preview/index.html", "path": "preview/index.html" },
+    { "source": "preview/style.css", "path": "preview/style.css" },
+    { "source": "preview/adapter.js", "path": "preview/adapter.js" },
+    { "source": "thumbnail.webp", "path": "thumbnail.webp" },
+    { "source": "LICENSE", "path": "LICENSE" }
+  ],
+  "exports": [
+    { "source": "qml/Widget.qml.tmpl", "path": "Widget.qml", "kind": "template" },
+    { "source": "qml/ProcessArt.js", "path": "ProcessArt.js", "kind": "file" },
+    { "source": "qml/processes.py", "path": "processes.py", "kind": "file" },
+    { "source": "qml/shell.qml", "path": "shell.qml", "kind": "file" },
+    { "source": "qml/ThreadWorker.qml", "path": "ThreadWorker.qml", "kind": "file" },
+    { "source": "README.md", "path": "README.md", "kind": "file" },
+    { "source": "LICENSE", "path": "LICENSE", "kind": "file" }
+  ]
+}
