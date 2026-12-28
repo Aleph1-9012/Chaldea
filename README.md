@@ -6,7 +6,7 @@ Chaldea is an interactive widget library for Quickshell. Try a design in your br
 
 [Browse the live library](https://chaldea.vercel.app/?page=library) · [Read the docs](docs/roadmap.md) · [Download a packaged release](https://github.com/Aleph1-9012/Chaldea/releases/latest)
 
-The library has **50 widgets across seven families**, all with native QML exports. Browse files, compare versions, manage windows and processes, route audio, or customize notes, media players, animated glyphs, interactive art, and sliders. See the [inventory](docs/widget-inventory.md) for individual designs and source provenance.
+The library has **52 widgets across seven families**, all with native QML exports. Browse files, review code changes, keep text clips, manage windows and processes, route audio, or customize notes, media players, animated glyphs, interactive art, and sliders. See the [inventory](docs/widget-inventory.md) for individual designs and source provenance.
 
 Packaged releases contain the source and a prebuilt static site snapshot. The live site follows updates to `main` and may include newer changes than the latest release.
 
@@ -43,7 +43,7 @@ Screenshots were captured from the live site on 7 November 2026 at 2× pixel den
 | [Player](widgets/player/README.md) | 5 | Media controls and artwork, with MPRIS integration in native exports. Browser previews use silent sample tracks. |
 | [Sliders](widgets/sliders/README.md) | 11 | Percentage controls with distinct track patterns, direct pointer and keyboard input, and adjustable appearance. |
 | [Storage](widgets/storage/README.md) | 3 | Drive storage, Cache Sweep and Snapshot Stack. |
-| [Threads](widgets/threads/README.md) | 5 | File Map, Search Trails, Audio Routing, Workspace Orbit and Process Tree. |
+| [Threads](widgets/threads/README.md) | 7 | File Map, Search Trails, Audio Routing, Workspace Orbit, Process Tree, [Review Map](https://chaldea.vercel.app/?widget=threads-review-map) and [Sumi Koi](https://chaldea.vercel.app/?widget=threads-sumi-koi). |
 
 Try [Threads](https://chaldea.vercel.app/?page=library&family=Threads) and [Storage](https://chaldea.vercel.app/?page=library&family=Storage) with sample data in the browser. The downloaded widgets connect to your desktop. Workspace Orbit requires Hyprland. Cache Sweep previews the space you could reclaim without deleting anything.
 

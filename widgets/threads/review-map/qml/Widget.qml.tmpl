@@ -1,0 +1,935 @@
+// SPDX-License-Identifier: 0BSD
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls.Basic as Controls
+import Quickshell.Io
+import "ReviewDiff.js" as Diff
+import "ReviewBook.js" as Book
+import "samples.js" as Samples
+
+Rectangle {
+    id: root
+    readonly property int desktopColumn: 2
+    property color accent: {{accent}}
+    property int speed: {{speed}}
+    property int grid: {{grid}}
+
+    readonly property bool reduced: Application.styleHints.accessibility?.motionPreference === (Qt.ReducedMotion ?? -1)
+    readonly property color ink: "#19181b"
+    readonly property color dim: "#626168"
+    readonly property color green: "#1a624e"
+    readonly property color rule: "#e3e2e0"
+    readonly property int barHeight: width < 370 ? 40 : 51
+    readonly property int spacing: Math.round(32 * 65 / grid)
+    readonly property var sessions: new Map()
+    property var sources: Samples.samples
+    property int source: 0
+    property var book: null
+    property var marks: []
+    property int current: 0
+    property bool reading: false
+    property string panel: ""
+    property string issue: ""
+    property int filter: 0
+    property bool canUndo: false
+    readonly property var files: book?.files ?? []
+    readonly property var file: files[current]
+    readonly property int status: marks[current] ?? 0
+    readonly property int checked: marks.filter(mark => mark === 1).length
+    readonly property int pending: Book.next(marks, current, 0)
+    readonly property int revisit: Book.next(marks, current, 2)
+    readonly property string title: sources[source].title
+
+    implicitWidth: 640
+    implicitHeight: 590
+    clip: true
+    color: "#fbfbfa"
+    radius: 9
+    focus: true
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Review Map"
+
+    function duration(ms: int): int {
+        return reduced ? 0 : Math.round(ms * 100 / speed);
+    }
+
+    function remember(): void {
+        if (!book) return;
+
+        book.current = current;
+        if (reading) book.positions[current] = code.position();
+    }
+
+    function activate(index: int, prepared: var): void {
+        const next = prepared ?? sessions.get(index) ?? Book.create(Diff.parsePatch(sources[index].diff), null);
+
+        remember();
+        advance.stop();
+        sessions.set(index, next);
+        source = index;
+        book = next;
+        current = next.current;
+        marks = next.marks.slice();
+        canUndo = next.undo.length > 0;
+        reading = false;
+        panel = "";
+        root.forceActiveFocus();
+    }
+
+    function loadPatch(text: string, name: string): void {
+        if (text.length > 5000000) {
+            issue = "Use a smaller diff, up to 5 million characters.";
+
+            return;
+        }
+
+        try {
+            const existing = sources.findIndex(entry => entry.diff === text);
+
+            if (existing >= 0) {
+                activate(existing, null);
+            } else {
+                const next = Book.create(Diff.parsePatch(text), carry.checked ? book : null);
+                sources = sources.concat([{ title: name, diff: text }]);
+                activate(sources.length - 1, next);
+            }
+            patch.clear();
+        } catch (error) {
+            issue = error.message;
+        }
+    }
+
+    function showPanel(name: string): void {
+        advance.stop();
+        issue = "";
+        filter = 0;
+        panel = name;
+        root.forceActiveFocus();
+        if (panel === "import") patch.forceActiveFocus();
+    }
+
+    function open(index: int, position: var): void {
+        if (index < 0 || index >= files.length) return;
+
+        advance.stop();
+        remember();
+        const moving = reading && index !== current;
+        const direction = Math.sign(index - current);
+        current = index;
+        panel = "";
+        reading = true;
+        code.restore(position ?? book.positions[index]);
+        if (moving && !reduced) {
+            slide.from = direction * 14;
+            slide.restart();
+        }
+        root.forceActiveFocus();
+    }
+
+    function back(): void {
+        if (panel) {
+            if (busy) cancelGit();
+            showPanel("");
+        } else if (reading) {
+            advance.stop();
+            remember();
+            reading = false;
+            root.forceActiveFocus();
+        }
+    }
+
+    function change(value: int): void {
+        if (advance.running) return;
+
+        book.undo.push({ index: current, mark: status, position: code.position() });
+        canUndo = true;
+        book.marks[current] = status === value ? 0 : value;
+        marks = book.marks.slice();
+        if (status === 2) {
+            note.forceActiveFocus();
+            note.cursorPosition = note.length;
+        } else {
+            root.forceActiveFocus();
+        }
+        if (status === 1 && pending >= 0) {
+            if (reduced) open(pending, null);
+            else advance.restart();
+        }
+    }
+
+    function undo(): void {
+        if (!canUndo) return;
+
+        const action = book.undo.pop();
+        canUndo = book.undo.length > 0;
+        book.marks[action.index] = action.mark;
+        marks = book.marks.slice();
+        open(action.index, action.position);
+    }
+
+    Component.onCompleted: activate(0, null)
+    Keys.onEscapePressed: root.back()
+    Keys.onPressed: event => {
+        if (event.modifiers !== Qt.NoModifier || panel || !reading || note.activeFocus) return;
+
+        if (event.key === Qt.Key_J) open(current + 1, null);
+        else if (event.key === Qt.Key_K) open(current - 1, null);
+        else if (event.key === Qt.Key_V && !event.isAutoRepeat) change(1);
+        else if (event.key === Qt.Key_F && !event.isAutoRepeat) change(2);
+        else if (event.key === Qt.Key_Z && !event.isAutoRepeat) undo();
+        else if (event.key === Qt.Key_PageDown) code.contentY = Math.min(code.contentY + code.height, code.contentHeight - code.height);
+        else if (event.key === Qt.Key_PageUp) code.contentY = Math.max(code.originY, code.contentY - code.height);
+        else return;
+
+        event.accepted = true;
+    }
+
+    Timer {
+        id: advance
+        interval: Math.max(1, root.duration(510))
+        onTriggered: root.open(root.pending, null)
+    }
+
+    component Action: Controls.AbstractButton {
+        id: action
+        property bool highlighted: false
+        property bool filled: false
+        property color tint: root.accent
+        hoverEnabled: true
+        implicitWidth: Math.max(30, label.implicitWidth + 14)
+        implicitHeight: root.barHeight - 6
+        opacity: enabled ? 1 : .32
+        font.pixelSize: root.width < 360 ? 11 : 13
+        background: Rectangle {
+            color: action.filled ? (action.hovered || action.highlighted ? action.tint : root.ink) : "transparent"
+            border.color: action.visualFocus ? root.accent : "transparent"
+            radius: 5
+            Rectangle {
+                visible: action.highlighted && !action.filled
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: 2
+                color: action.tint
+            }
+        }
+        contentItem: Text {
+            id: label
+            text: action.text
+            color: action.filled ? "white" : action.hovered || action.highlighted ? action.tint : root.ink
+            font: action.font
+            textFormat: Text.PlainText
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideMiddle
+        }
+    }
+
+    component Field: Controls.TextField {
+        color: root.ink
+        font.family: "monospace"
+        font.pixelSize: 12
+        selectByMouse: true
+        placeholderTextColor: root.dim
+        background: Rectangle {
+            radius: 4
+            color: root.color
+            border.color: parent.activeFocus ? root.accent : root.rule
+        }
+    }
+
+    Rectangle {
+        id: header
+        width: parent.width
+        height: root.barHeight + 5
+        color: root.color
+
+        Row {
+            id: tools
+            anchors.right: parent.right
+            anchors.rightMargin: 7
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
+            Action {
+                objectName: "review-import"
+                text: "↑ Load diff"
+                highlighted: root.panel === "import"
+                onClicked: root.backOrShow("import")
+            }
+            Action {
+                objectName: "review-progress"
+                text: "☷  " + root.checked + " / " + root.files.length + (root.width >= 470 ? " checked" : "")
+                Accessible.name: root.checked + " of " + root.files.length + " checked"
+                highlighted: root.panel === "progress"
+                onClicked: root.backOrShow("progress")
+            }
+        }
+
+        Action {
+            objectName: "review-source"
+            anchors.left: parent.left
+            anchors.leftMargin: 6
+            anchors.right: tools.left
+            anchors.verticalCenter: parent.verticalCenter
+            text: "⑂  " + root.title + "  ⌄"
+            font.weight: Font.DemiBold
+            highlighted: root.panel === "sources"
+            Accessible.name: "Review source, " + root.title
+            onClicked: root.backOrShow("sources")
+        }
+
+        Rectangle {
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 1
+            color: root.rule
+            Rectangle {
+                anchors.bottom: parent.bottom
+                width: root.files.length ? parent.width * root.checked / root.files.length : 0
+                height: 2
+                color: root.accent
+                Behavior on width { NumberAnimation { duration: root.duration(380); easing.type: Easing.OutCubic } }
+            }
+        }
+    }
+
+    function backOrShow(name: string): void {
+        if (panel === name) root.back();
+        else {
+            if (busy) cancelGit();
+            showPanel(name);
+        }
+    }
+
+    Item {
+        id: body
+        anchors.top: header.bottom
+        anchors.bottom: parent.bottom
+        width: parent.width
+        clip: true
+
+        Canvas {
+            id: gridPaper
+            anchors.fill: parent
+            visible: map.visible
+            readonly property int pitch: root.spacing
+            onPitchChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                const painter = getContext("2d");
+                painter.clearRect(0, 0, width, height);
+                painter.fillStyle = "#08141320";
+                for (let x = pitch; x < width; x += pitch) painter.fillRect(x, 0, 1, height);
+                for (let y = pitch; y < height; y += pitch) painter.fillRect(0, y, width, 1);
+            }
+        }
+
+        ReviewMap {
+            id: map
+            anchors.fill: parent
+            visible: root.panel === "" && !root.reading && root.files.length > 0
+            files: root.files
+            marks: root.marks
+            current: root.current
+            reduced: root.reduced
+            accent: root.accent
+            speed: root.speed
+            onPage: index => root.current = index
+            onOpen: index => root.open(index, null)
+        }
+
+        Item {
+            id: reader
+            anchors.fill: parent
+            visible: root.reading && root.panel === ""
+            onVisibleChanged: if (visible && !root.reduced) reveal.restart()
+            NumberAnimation {
+                id: reveal
+                target: reader
+                property: "opacity"
+                from: 0
+                to: 1
+                duration: root.duration(180)
+            }
+
+            Action {
+                id: backButton
+                objectName: "review-back"
+                x: 6
+                height: root.barHeight
+                text: root.width > 380 ? "← Back" : "←"
+                Accessible.name: "Back to map"
+                onClicked: root.back()
+            }
+
+            Row {
+                id: totals
+                anchors.right: parent.right
+                anchors.rightMargin: 12
+                height: root.barHeight
+                spacing: 6
+                Text {
+                    height: parent.height
+                    verticalAlignment: Text.AlignVCenter
+                    text: root.file?.kind === "binary" ? "Binary" : "+" + (root.file?.added ?? 0)
+                    font.pixelSize: 12
+                    color: root.green
+                }
+                Text {
+                    visible: root.file?.kind !== "binary"
+                    height: parent.height
+                    verticalAlignment: Text.AlignVCenter
+                    text: "−" + (root.file?.removed ?? 0)
+                    font.pixelSize: 12
+                    color: root.accent
+                }
+            }
+
+            Text {
+                anchors.left: backButton.right
+                anchors.right: totals.left
+                anchors.margins: 7
+                height: root.barHeight
+                font.family: "monospace"
+                font.pixelSize: 12
+                text: root.file?.path ?? ""
+                textFormat: Text.PlainText
+                color: root.ink
+                elide: Text.ElideMiddle
+                verticalAlignment: Text.AlignVCenter
+            }
+
+            ListView {
+                id: code
+                objectName: "review-code"
+                anchors.top: backButton.bottom
+                anchors.bottom: annotation.top
+                width: parent.width
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: root.file ? Book.lines(root.file) : []
+                Controls.ScrollBar.vertical: Controls.ScrollBar {}
+                NumberAnimation {
+                    id: slide
+                    target: code
+                    property: "anchors.topMargin"
+                    to: 0
+                    duration: root.duration(220)
+                    easing.type: Easing.OutCubic
+                }
+
+                function position(): var {
+                    const row = indexAt(1, contentY + 1);
+
+                    return { row, offset: contentY - (itemAtIndex(row)?.y ?? contentY) };
+                }
+
+                function restore(position: var): void {
+                    forceLayout();
+                    if (!position || position.row < 0) {
+                        positionViewAtBeginning();
+
+                        return;
+                    }
+
+                    positionViewAtIndex(position.row, ListView.Beginning);
+                    contentY += position.offset;
+                    returnToBounds();
+                }
+
+                delegate: Rectangle {
+                    id: line
+                    required property var modelData
+                    readonly property string kind: modelData.kind
+                    width: code.width
+                    height: Math.max(21, lineText.contentHeight + 4)
+                    color: kind === "+" ? "#e2f0e8" : kind === "-" ? "#f9e3e5" : kind === "@" ? "#ebeae7" : root.color
+                    Text {
+                        id: gutter
+                        x: 3
+                        width: Math.max(34, implicitWidth)
+                        text: line.modelData.number
+                        font.family: "monospace"
+                        font.pixelSize: 10
+                        color: root.dim
+                        horizontalAlignment: Text.AlignRight
+                        topPadding: 4
+                    }
+                    Text {
+                        id: sign
+                        anchors.left: gutter.right
+                        width: 22
+                        text: line.kind === "-" || line.kind === "+" ? line.kind : ""
+                        color: line.kind === "+" ? root.green : root.accent
+                        horizontalAlignment: Text.AlignHCenter
+                        font.pixelSize: 13
+                        topPadding: 2
+                    }
+                    TextEdit {
+                        id: lineText
+                        anchors.left: sign.right
+                        anchors.right: parent.right
+                        anchors.rightMargin: 10
+                        y: 2
+                        text: line.modelData.text
+                        textFormat: TextEdit.PlainText
+                        readOnly: true
+                        selectByMouse: true
+                        activeFocusOnTab: false
+                        wrapMode: TextEdit.WrapAnywhere
+                        font.family: "monospace"
+                        font.pixelSize: line.kind === "@" ? 11 : 12
+                        color: line.kind === "@" ? root.dim : root.ink
+                        selectionColor: root.accent
+                    }
+                }
+            }
+
+            Item {
+                id: annotation
+                anchors.bottom: controls.top
+                width: parent.width
+                height: root.status === 2 ? root.barHeight : 0
+                visible: height > 0
+                clip: true
+                Behavior on height { NumberAnimation { duration: root.duration(230); easing.type: Easing.OutCubic } }
+                Field {
+                    id: note
+                    objectName: "review-reason"
+                    anchors.left: parent.left
+                    anchors.right: finish.left
+                    anchors.leftMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 33
+                    maximumLength: 160
+                    placeholderText: "Reason to revisit"
+                    text: root.book?.notes[root.current] ?? ""
+                    onTextEdited: root.book.notes[root.current] = text
+                    onAccepted: root.forceActiveFocus()
+                    Keys.onEscapePressed: root.forceActiveFocus()
+                }
+                Action {
+                    id: finish
+                    anchors.right: parent.right
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "↵"
+                    Accessible.name: "Finish note"
+                    onClicked: root.forceActiveFocus()
+                }
+            }
+
+            Rectangle {
+                id: controls
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: root.barHeight + 4
+                color: root.color
+                Rectangle { width: parent.width; height: 1; color: root.rule }
+                Row {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 6
+                    anchors.verticalCenter: parent.verticalCenter
+                    Action {
+                        text: "‹"
+                        font.pixelSize: 22
+                        Accessible.name: "Previous file"
+                        enabled: root.current > 0
+                        onClicked: root.open(root.current - 1, null)
+                    }
+                    Action {
+                        text: (root.current + 1) + " / " + root.files.length
+                        Accessible.name: "Jump to a file"
+                        onClicked: root.showPanel("progress")
+                    }
+                    Action {
+                        text: "›"
+                        font.pixelSize: 22
+                        Accessible.name: "Next file"
+                        enabled: root.current + 1 < root.files.length
+                        onClicked: root.open(root.current + 1, null)
+                    }
+                }
+                Row {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+                    Action {
+                        objectName: "review-undo"
+                        text: "↶"
+                        font.pixelSize: 19
+                        Accessible.name: "Undo last review action"
+                        enabled: root.canUndo
+                        onClicked: root.undo()
+                    }
+                    Action {
+                        objectName: "review-flag"
+                        text: "⚑" + (root.width >= 400 ? (root.status === 2 ? " Unflag" : " Flag") : "")
+                        Accessible.name: root.status === 2 ? "Unflag" : "Flag for later"
+                        highlighted: root.status === 2
+                        onClicked: root.change(2)
+                    }
+                    Action {
+                        objectName: "review-check"
+                        text: root.status === 1 ? "✓ " + (advance.running ? "Checked" : "Reopen") : "✓ Check"
+                        Accessible.name: root.status === 1 ? "Reopen" : "Check and advance"
+                        highlighted: root.status === 1
+                        tint: highlighted ? root.green : root.accent
+                        filled: true
+                        onClicked: root.change(1)
+                    }
+                }
+            }
+        }
+
+        Item {
+            anchors.fill: parent
+            visible: root.panel === "sources"
+            Row {
+                id: sourceHeader
+                x: 8
+                Action { text: "← Back"; onClicked: root.back() }
+                Action { text: "Review sources"; enabled: false }
+            }
+
+            ListView {
+                anchors.top: sourceHeader.bottom
+                anchors.bottom: parent.bottom
+                width: parent.width
+                clip: true
+                model: root.sources
+                Controls.ScrollBar.vertical: Controls.ScrollBar {}
+                delegate: Action {
+                    required property var modelData
+                    required property int index
+                    width: ListView.view.width
+                    text: modelData.title
+                    highlighted: root.source === index
+                    onClicked: root.activate(index, null)
+                }
+            }
+        }
+
+        Item {
+            id: progress
+            anchors.fill: parent
+            visible: root.panel === "progress"
+            readonly property var entries: {
+                const result = [];
+
+                for (let index = 0; index < root.marks.length; index++) {
+                    if (root.filter === 0 || root.filter === root.marks[index] + 1) result.push(index);
+                }
+
+                return result;
+            }
+
+            Row {
+                id: progressHeader
+                width: parent.width
+                Action { text: "← Back"; onClicked: root.back() }
+                Text {
+                    height: root.barHeight
+                    verticalAlignment: Text.AlignVCenter
+                    text: root.checked + " of " + root.files.length + " checked"
+                    color: root.ink
+                    font.pixelSize: 13
+                }
+            }
+            Row {
+                id: filters
+                anchors.top: progressHeader.bottom
+                width: parent.width
+                Repeater {
+                    model: ["All", "To check", "Checked", "Flagged", "Report"]
+                    delegate: Action {
+                        required property int index
+                        required property string modelData
+                        width: filters.width / 5
+                        highlighted: root.filter === index
+                        text: modelData
+                        onClicked: {
+                            root.filter = index;
+                            filesList.positionViewAtBeginning();
+                        }
+                    }
+                }
+            }
+
+            ListView {
+                id: filesList
+                anchors.top: filters.bottom
+                anchors.bottom: resume.top
+                width: parent.width
+                visible: root.filter !== 4
+                clip: true
+                model: progress.visible ? progress.entries : []
+                Controls.ScrollBar.vertical: Controls.ScrollBar {}
+                delegate: Controls.AbstractButton {
+                    id: record
+                    required property int modelData
+                    readonly property int mark: root.marks[modelData] ?? 0
+                    readonly property string reason: mark === 2 ? root.book.notes[modelData] : ""
+                    width: filesList.width
+                    height: Math.max(root.barHeight, details.implicitHeight + 16)
+                    hoverEnabled: true
+                    Accessible.name: root.files[modelData].path + " " + reason
+                    onClicked: root.open(modelData, null)
+                    background: Rectangle {
+                        color: record.hovered ? "#efeeec" : "transparent"
+                        border.color: record.visualFocus ? root.accent : root.rule
+                    }
+                    contentItem: Item {
+                        Text {
+                            x: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: ["○", "✓", "⚑"][record.mark]
+                            color: [root.dim, root.green, root.accent][record.mark]
+                            font.pixelSize: 17
+                        }
+                        Text {
+                            id: details
+                            x: 40
+                            width: parent.width - 55
+                            anchors.verticalCenter: parent.verticalCenter
+                            textFormat: Text.PlainText
+                            text: root.files[record.modelData]?.path + (record.reason ? "\n" + record.reason : "")
+                            wrapMode: Text.WrapAnywhere
+                            color: root.ink
+                            font.family: "monospace"
+                            font.pixelSize: 12
+                        }
+                    }
+                }
+                Text {
+                    anchors.centerIn: parent
+                    visible: filesList.count === 0
+                    text: "No items in this view"
+                    color: root.dim
+                }
+            }
+
+            Controls.ScrollView {
+                anchors.fill: filesList
+                visible: root.filter === 4
+                clip: true
+                Controls.TextArea {
+                    id: report
+                    text: progress.visible && root.filter === 4 ? Book.report(root.title, root.book, root.checked) : ""
+                    textFormat: TextEdit.PlainText
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.WrapAnywhere
+                    color: root.ink
+                    font.pixelSize: 12
+                    font.family: "monospace"
+                }
+            }
+
+            Action {
+                id: resume
+                anchors.bottom: parent.bottom
+                width: parent.width
+                enabled: root.filter === 4 || root.pending >= 0 || root.revisit >= 0
+                text: root.filter === 4 ? "Copy report" : root.pending >= 0 ? "Next unchecked →" :
+                    root.revisit >= 0 ? "Review flagged →" : "All checked ✓"
+                onClicked: {
+                    if (root.filter === 4) {
+                        report.forceActiveFocus();
+                        report.selectAll();
+                        report.copy();
+                    } else {
+                        root.open(root.status === 0 ? root.current : root.pending >= 0 ? root.pending : root.revisit, null);
+                    }
+                }
+            }
+        }
+
+        Item {
+            id: importer
+            anchors.fill: parent
+            anchors.leftMargin: 12
+            anchors.rightMargin: 12
+            visible: root.panel === "import"
+            property bool gitMode: false
+
+            Row {
+                id: importHeader
+                width: parent.width
+                Action { text: "← Back"; onClicked: root.back() }
+                Action {
+                    text: "Paste diff"
+                    highlighted: !importer.gitMode
+                    enabled: !root.busy
+                    onClicked: {
+                        importer.gitMode = false;
+                        root.issue = "";
+                        patch.forceActiveFocus();
+                    }
+                }
+                Action {
+                    text: "Local repository"
+                    highlighted: importer.gitMode
+                    enabled: !root.busy
+                    onClicked: {
+                        importer.gitMode = true;
+                        root.issue = "";
+                        path.forceActiveFocus();
+                    }
+                }
+            }
+
+            Controls.ScrollView {
+                anchors.top: importHeader.bottom
+                anchors.bottom: carry.top
+                width: parent.width
+                visible: !importer.gitMode
+                clip: true
+                Controls.TextArea {
+                    id: patch
+                    objectName: "review-patch"
+                    placeholderText: "Paste the output of git diff"
+                    textFormat: TextEdit.PlainText
+                    color: root.ink
+                    font.family: "monospace"
+                    font.pixelSize: 12
+                    wrapMode: TextEdit.WrapAnywhere
+                    selectByMouse: true
+                    background: Rectangle { border.color: root.rule; color: root.color }
+                }
+            }
+
+            Column {
+                anchors.top: importHeader.bottom
+                anchors.topMargin: 8
+                width: parent.width
+                visible: importer.gitMode
+                spacing: 6
+                Field {
+                    id: path
+                    objectName: "review-path"
+                    width: parent.width
+                    height: 34
+                    placeholderText: "Absolute repository path"
+                    enabled: !root.busy
+                    onAccepted: root.readGit()
+                }
+                Controls.CheckBox {
+                    id: staged
+                    text: "Staged changes"
+                    enabled: !root.busy
+                    font.pixelSize: 12
+                    height: 28
+                }
+                Text {
+                    visible: root.height >= 420
+                    width: parent.width
+                    text: staged.checked ? "Compare the index with HEAD." : "Compare tracked files with the index."
+                    color: root.dim
+                    font.pixelSize: 12
+                    wrapMode: Text.Wrap
+                }
+            }
+
+            Controls.CheckBox {
+                id: carry
+                anchors.bottom: error.top
+                text: "Keep checks for unchanged files"
+                font.pixelSize: 12
+                height: 32
+                enabled: !root.busy
+            }
+
+            Text {
+                id: error
+                anchors.bottom: load.top
+                width: parent.width
+                height: root.issue ? implicitHeight + 6 : 4
+                text: root.issue
+                textFormat: Text.PlainText
+                color: root.accent
+                font.pixelSize: 12
+                wrapMode: Text.WrapAnywhere
+                maximumLineCount: 2
+                elide: Text.ElideRight
+            }
+
+            Action {
+                id: load
+                objectName: "review-load"
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 8
+                anchors.right: parent.right
+                filled: true
+                text: root.busy ? "Reading…" : "Load changes"
+                enabled: !root.busy
+                onClicked: {
+                    if (importer.gitMode) root.readGit();
+                    else root.loadPatch(patch.text, "Your diff · " + (root.sources.length - Samples.samples.length + 1));
+                }
+            }
+        }
+    }
+
+    property bool busy: false
+
+    function readGit(): void {
+        if (busy || git.running) return;
+        if (!path.text.startsWith("/")) {
+            issue = "Enter an absolute repository path.";
+
+            return;
+        }
+
+        const args = ["git", "--no-pager", "-C", path.text, "diff", "--no-ext-diff", "--no-textconv",
+            "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "--submodule=short"];
+        if (staged.checked) args.push("--cached");
+        args.push("--");
+        issue = "";
+        busy = true;
+        git.command = args;
+        git.running = true;
+        timeout.restart();
+    }
+
+    function cancelGit(): void {
+        busy = false;
+        timeout.stop();
+        git.running = false;
+    }
+
+    Process {
+        id: git
+        stdout: StdioCollector { id: output }
+        stderr: StdioCollector {}
+        onExited: exitCode => {
+            if (!root.busy) return;
+
+            timeout.stop();
+            root.busy = false;
+            if (exitCode !== 0) {
+                root.issue = "Check the repository path and Git installation.";
+
+                return;
+            }
+            if (!output.text) {
+                root.issue = staged.checked ? "No staged changes." : "No unstaged changes.";
+
+                return;
+            }
+
+            const name = path.text.replace(/\/+$/, "").split("/").pop() || "/";
+            root.loadPatch(output.text, name + (staged.checked ? " · staged" : " · unstaged"));
+        }
+    }
+
+    Timer {
+        id: timeout
+        interval: 10000
+        onTriggered: {
+            root.cancelGit();
+            root.issue = "Git timed out. Check the path and try again.";
+        }
+    }
+}

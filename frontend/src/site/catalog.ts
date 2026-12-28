@@ -39,6 +39,8 @@ const plates = new Map<string, { title: string; ratio: number }>([
   ['threads-audio-routing', { title: 'Audio Routing', ratio: 7 / 6 }],
   ['threads-workspace-orbit', { title: 'Workspace Orbit', ratio: 9 / 10 }],
   ['threads-process-tree', { title: 'Process Tree', ratio: 4 / 5 }],
+  ['threads-sumi-koi', { title: 'Sumi Koi', ratio: 736 / 418 }],
+  ['threads-review-map', { title: 'Review Map', ratio: 720 / 558 }],
   ['sliders-comb', { title: 'Comb', ratio: 3 }],
   ['sliders-slats', { title: 'Slats', ratio: 3 }],
   ['sliders-stipple-blade', { title: 'Stipple Blade', ratio: 3 }],

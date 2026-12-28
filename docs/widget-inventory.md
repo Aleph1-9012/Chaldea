@@ -1,6 +1,6 @@
 # Widget inventory
 
-The library contains 50 published widgets across seven families. Each has a native QML export, a preview, a thumbnail and settings. Keep this inventory and the main README aligned with the catalog. `make check` prints the current totals. Archive paths identify source provenance. The original archive is not required to build the repository.
+The library contains 52 published widgets across seven families. Each has a native QML export, a preview, a thumbnail and settings. Keep this inventory and the main README aligned with the catalog. `make check` prints the current totals. Archive paths identify source provenance. The original archive is not required to build the repository.
 
 [Sea turtle](../widgets/interactive-art/sea-turtle/README.md), identified as `interactive-art-sea-turtle`, is published with a native Quickshell export and browser preview sharing its vector artwork and skeleton. Its preview bundle and native export retain the reference-derived artwork notice. The earlier Tidal turtle and Skeleton studies are kept outside this repository and do not appear in previews or builds.
 
@@ -17,7 +17,7 @@ Open a design with `/?widget=<widget-id>`. Each widget has its own in-memory sta
 
 ## Threads
 
-The five [Threads](../widgets/threads/README.md) previews use sample data. The native exports browse local files, search by name, route playback streams, move windows and inspect processes.
+The seven [Threads](../widgets/threads/README.md) widgets cover files, audio, workspaces, processes, Git diffs and temporary text clips. Sumi Koi accepts text in the preview. Review Map opens sample changes or a diff you select or paste. Its native export can also read staged and unstaged changes from a local Git working tree.
 
 | Widget | Preview ID |
 | --- | --- |
@@ -26,6 +26,8 @@ The five [Threads](../widgets/threads/README.md) previews use sample data. The n
 | [Audio Routing](../widgets/threads/audio-routing/README.md) | `threads-audio-routing` |
 | [Workspace Orbit](../widgets/threads/workspace-orbit/README.md) | `threads-workspace-orbit` |
 | [Process Tree](../widgets/threads/process-tree/README.md) | `threads-process-tree` |
+| [Review Map](../widgets/threads/review-map/README.md) | `threads-review-map` |
+| [Sumi Koi](../widgets/threads/sumi-koi/README.md) | `threads-sumi-koi` |
 
 ## Storage
 
@@ -79,7 +81,7 @@ The Lockscreens family, including Phase Lock, was retired on 4 November 2026 at 
 | Quick notes | 6 |
 | Sliders | 11 |
 | Storage | 3 |
-| Threads | 5 |
+| Threads | 7 |
 
 ### Retained source pages
 

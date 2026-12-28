@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Review Map</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-preview-width="720">
+<main id="review-map" aria-label="Review Map">
+  <div class="topline">
+    <label class="source">
+      <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="4" r="2"/><circle cx="5" cy="16" r="2"/><circle cx="15" cy="4" r="2"/><path d="M5 6v8M15 6c0 6-10 2-10 8"/></svg>
+      <span class="source-name" aria-hidden="true"></span>
+      <span class="revision" aria-hidden="true"></span>
+      <svg class="disclosure" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+      <select class="sets cursor-interaction" aria-label="Review source"></select>
+    </label>
+    <div class="tools">
+      <button class="import" aria-label="Load a Git diff">
+  <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V2M5 7l5-5 5 5M3 12v5h14v-5"/></svg><span>Load diff</span>
+</button>
+<div class="importer" hidden>
+  <div class="bar"><strong>Review a Git diff</strong><button aria-label="Cancel" class="cancel">×</button></div>
+  <textarea class="patch-input" aria-label="Unified diff" placeholder="Paste the output of git diff, or choose a .diff file" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+  <label class="carry"><input type="checkbox">Keep checks for unchanged items from this review</label>
+  <div class="import-error" role="alert"></div>
+  <div class="import-footer">
+    <label class="choose cursor-interaction">Choose file<input type="file" aria-label="Choose diff file" accept=".diff,.txt,text/x-diff,text/plain"></label>
+    <button class="load">Load changes</button>
+  </div>
+</div>
+
+      <button class="summary" aria-label="View review progress">
+        <svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 4h9M7 9h9M7 14h9M1 4l1 1 2-2M1 9l1 1 2-2M1 14h3"/></svg>
+        <span></span><small>checked</small>
+      </button>
+    </div>
+  </div>
+  <div class="rule" role="progressbar" aria-label="Files checked" aria-valuemin="0"><i></i></div>
+  <div class="scene">
+  <div class="file-art">
+    <canvas aria-hidden="true"></canvas>
+    <button class="puzzle" aria-label="Turn to next group of files"></button>
+  </div>
+  <div class="file-names"></div>
+  <div class="picker-bar">
+    <button class="chosen">
+      <span class="file-mark" aria-hidden="true"></span>
+      <span class="path"><bdi><span class="directory"></span><strong></strong></bdi></span>
+      <small><span class="index"></span><span class="diffstat"><span class="ins"></span><span class="del"></span></span><span class="status"></span></small>
+    </button>
+    <div class="pager" role="group" aria-label="File groups">
+      <button class="earlier" aria-label="Previous files"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><path d="m10 3-5 5 5 5"/></svg></button>
+      <span class="page-marks" aria-hidden="true"></span>
+      <button class="later" aria-label="Next files"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+    </div>
+  </div>
+</div>
+
+  <div class="reader" hidden>
+    <div class="bar">
+      <button class="back" aria-label="Back" hidden><svg width="17" height="17" viewBox="0 0 20 20"><path d="m9 4-6 6 6 6M3 10h14"/></svg><span>Back</span></button>
+      <div class="caption">
+        <div class="file-info">
+          <div class="file-name"></div>
+          <div class="totals"><span></span><span></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="reader-body">
+      <div class="code" role="region" aria-label="Changes"></div>
+    </div>
+    <div class="annotation" id="review-map-note" inert>
+      <div class="note-line">
+        <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="m3 17 1-4L14.4 2.6a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L7 16Z M12.7 4.3l3 3"/></svg>
+        <input placeholder="Reason to revisit" maxlength="160" aria-label="Reason to revisit" enterkeyhint="done" autocomplete="off">
+        <button class="note-done" aria-label="Finish editing note"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M17 4v6a2 2 0 0 1-2 2H3m5-5-5 5 5 5"/></svg></button>
+      </div>
+    </div>
+    <div class="reader-nav">
+      <button class="prev" aria-label="Previous file"><svg viewBox="0 0 16 16" width="16" height="16"><path d="m10 3-5 5 5 5"/></svg></button>
+      <button class="location" aria-label="Jump to another file"></button>
+      <button class="next" aria-label="Next file"><svg viewBox="0 0 16 16" width="16" height="16"><path d="m6 3 5 5-5 5"/></svg></button>
+      <div class="space"></div>
+      <button class="undo" aria-label="Undo last review action"><svg viewBox="0 0 18 18" width="16" height="16"><path d="M7 2 2 7l5 5M2 7h9a4 4 0 1 1 0 8H9"/></svg></button>
+      <button class="flag" aria-label="Flag for later" aria-pressed="false" aria-expanded="false" aria-controls="review-map-note">
+        <svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true">
+          <path class="flag-ink" fill="currentColor" stroke="none" d="M4 4c4-4 7 3 13-1v8c-6 4-9-3-13 1Z"/>
+          <path d="M4 17V3m0 1c4-4 7 3 13-1v8c-6 4-9-3-13 1"/>
+        </svg>
+        <span>Flag</span>
+      </button>
+      <button class="check" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path pathLength="1" d="m2 8 4 4 8-8"/></svg><span>Check</span></button>
+    </div>
+  </div>
+  <canvas class="iris" aria-hidden="true" hidden></canvas>
+  <div class="ledger" hidden>
+    <div class="bar"><strong class="review-total"></strong><button class="dismiss" aria-label="Close progress">×</button></div>
+    <div class="filters">
+      <button data-show="all">All</button><button data-show="todo">To check</button><button data-show="flag">Flagged</button><button data-show="done">Checked</button><button data-show="report">Report</button>
+    </div>
+    <div class="entries"></div>
+    <textarea class="report" readonly spellcheck="false" aria-label="Markdown review report" hidden></textarea>
+    <button class="resume">Resume review</button>
+  </div>
+  <div class="sr" role="status"></div>
+  <div class="art" hidden>
+      <img alt="" src="../assets/texture.webp">
+  </div>
+</main>
+  <script src="../assets/samples.js"></script>
+  <script src="../assets/ReviewDiff.js"></script>
+  <script src="../preview-runtime.js"></script>
+  <script src="adapter.js"></script>
+</body>
+</html>

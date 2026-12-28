@@ -1,0 +1,11 @@
+Chaldea
+Copyright 2026 Chaldea contributors
+
+samples.js contains the Chaldea diffs from commits c8f2ea3 and 0c0f056
+and a sample of the changes in Chaldea PR #1.
+https://github.com/Aleph1-9012/Chaldea
+
+The application and documentation are licensed under the Apache License,
+Version 2.0 (LICENSE-APACHE). Original widget code and widget assets are
+licensed separately under the BSD Zero Clause License (LICENSE).
+Third-party components and assets retain their own terms.

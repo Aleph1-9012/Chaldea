@@ -25,6 +25,8 @@ const frames = new Map<string, ThumbnailFrame>([
   ['threads-audio-routing', { selector: '.loom-stage', viewportWidth: 736, padding: 0 }],
   ['threads-workspace-orbit', { selector: '#ct-orbit', viewportWidth: 470, padding: 16 }],
   ['threads-process-tree', { selector: '#ct-grove', viewportWidth: 470, padding: 16 }],
+  ['threads-sumi-koi', { selector: '#sumi-koi', viewportWidth: 736, padding: 0 }],
+  ['threads-review-map', { selector: '#review-map', viewportWidth: 720, padding: 0 }],
   ['quick-notes-console', { selector: '#ts-notes-c', viewportWidth: 800, padding: 20 }],
   ['interactive-art-fish-murmuration', { selector: 'canvas', viewportWidth: 968, padding: 64, background: { r: 3, g: 3, b: 3, a: 1 } }],
   ['interactive-art-sea-turtle', { selector: 'canvas', viewportWidth: 1280, canvasWidth: 1280, pixelWidth: 3200, padding: 0, background: { r: 254, g: 251, b: 244, a: 1 } }],

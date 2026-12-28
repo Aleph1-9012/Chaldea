@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Sumi Koi</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-preview-width="736">
+  <div id="sumi-koi" aria-label="Sumi and three paper koi">
+    <button type="button" class="stage" aria-label="Rub Sumi’s head to pet the kitten. Drag the yarn to play. Space to toss, P to pet. Paste or drop text to keep it in a free fish.">
+      <canvas aria-hidden="true"></canvas>
+      <span class="score">0 catches</span>
+    </button>
+    <div class="koi" role="group" aria-label="Drag a koi to play with Sumi or open one to keep text">
+      <button type="button" class="fish" aria-label="Store text in the red koi" aria-expanded="false"></button>
+      <button type="button" class="fish" aria-label="Store text in the indigo koi" aria-expanded="false"></button>
+      <button type="button" class="fish" aria-label="Store text in the gold koi" aria-expanded="false"></button>
+    </div>
+    <div class="hint" aria-hidden="true" hidden></div>
+    <div class="slip" role="group" aria-label="Text clip" hidden>
+      <textarea rows="3" aria-label="Text to keep" placeholder="Type or paste text…" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="actions">
+        <button type="button" class="remove" aria-label="Remove clip" hidden>
+          <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" aria-hidden="true"><path d="M2 4h14M7 4V2h4v2M4 4l1 12h8l1-12M7.5 7v6m3-6v6"/></svg>
+        </button>
+        <button type="button" class="close">Cancel</button>
+        <button type="button" class="keep">Keep</button>
+      </div>
+    </div>
+    <div role="status" aria-live="polite"></div>
+  </div>
+  <script src="../preview-runtime.js"></script>
+  <script src="../assets/Sumi.js"></script>
+  <script src="adapter.js"></script>
+</body>
+</html>

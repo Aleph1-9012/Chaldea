@@ -1,0 +1,67 @@
+{
+  "id": "threads-review-map",
+  "title": "Review Map",
+  "summary": "Load a Git diff, check files, flag changes with notes, and copy a Markdown review report.",
+  "category": "Threads",
+  "tags": [
+    "git",
+    "code review",
+    "diff"
+  ],
+  "status": "published",
+  "preview": "preview/index.html",
+  "thumbnail": "thumbnail.webp",
+  "usage": "README.md",
+  "settings": [
+    {
+      "key": "accent",
+      "label": "Selection ink",
+      "type": "color",
+      "default": "#b01031"
+    },
+    {
+      "key": "speed",
+      "label": "Motion speed (%)",
+      "type": "number",
+      "default": 100,
+      "min": 50,
+      "max": 150,
+      "step": 5
+    },
+    {
+      "key": "grid",
+      "label": "Paper grid density",
+      "type": "number",
+      "default": 65,
+      "min": 40,
+      "max": 90,
+      "step": 5
+    }
+  ],
+  "publicFiles": [
+    { "source": "preview/index.html", "path": "preview/index.html" },
+    { "source": "preview/style.css", "path": "preview/style.css" },
+    { "source": "preview/adapter.js", "path": "preview/adapter.js" },
+    { "source": "assets/texture.webp", "path": "assets/texture.webp" },
+    { "source": "thumbnail.webp", "path": "thumbnail.webp" },
+    { "source": "assets/ReviewDiff.js", "path": "assets/ReviewDiff.js" },
+    { "source": "assets/samples.js", "path": "assets/samples.js" },
+    { "source": "assets/NOTICE", "path": "assets/NOTICE" },
+    { "source": "assets/LICENSE-APACHE", "path": "assets/LICENSE-APACHE" },
+    { "source": "LICENSE", "path": "LICENSE" }
+  ],
+  "exports": [
+    { "source": "qml/Widget.qml.tmpl", "path": "Widget.qml", "kind": "template" },
+    { "source": "qml/shell.qml", "path": "shell.qml", "kind": "file" },
+    { "source": "qml/ReviewMap.qml", "path": "ReviewMap.qml", "kind": "file" },
+    { "source": "qml/ReviewBook.js", "path": "ReviewBook.js", "kind": "file" },
+    { "source": "qml/Puzzle.js", "path": "Puzzle.js", "kind": "file" },
+    { "source": "assets/texture.png", "path": "texture.png", "kind": "file" },
+    { "source": "README.md", "path": "README.md", "kind": "file" },
+    { "source": "assets/ReviewDiff.js", "path": "ReviewDiff.js", "kind": "file" },
+    { "source": "assets/samples.js", "path": "samples.js", "kind": "file" },
+    { "source": "assets/NOTICE", "path": "NOTICE", "kind": "file" },
+    { "source": "assets/LICENSE-APACHE", "path": "LICENSE-APACHE", "kind": "file" },
+    { "source": "LICENSE", "path": "LICENSE", "kind": "file" }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "threads-sumi-koi",
+  "title": "Sumi Koi",
+  "summary": "Keep three text clips on paper koi. Pull a fish to copy its text, dangle it for Sumi or toss the yarn.",
+  "category": "Threads",
+  "tags": ["cat", "clipboard", "pet", "snippets"],
+  "status": "published",
+  "preview": "preview/index.html",
+  "thumbnail": "thumbnail.webp",
+  "usage": "README.md",
+  "settings": [
+    { "key": "red", "type": "color", "label": "Yarn and collar", "default": "#b30d2b", "group": "Appearance" },
+    { "key": "grid", "type": "number", "label": "Grid spacing (px)", "default": 32, "min": 18, "max": 48, "step": 2, "group": "Appearance" },
+    { "key": "pawLight", "type": "number", "label": "Paw highlights (%)", "default": 90, "min": 12, "max": 100, "step": 2, "group": "Appearance" },
+    { "key": "sleepAfter", "type": "number", "label": "Time before dozing (s)", "default": 7, "min": 3, "max": 45, "step": 1, "group": "Motion" },
+    { "key": "reducedMotion", "type": "boolean", "label": "Reduce motion", "default": false, "group": "Motion" }
+  ],
+  "publicFiles": [
+    { "source": "preview/index.html", "path": "preview/index.html" },
+    { "source": "preview/style.css", "path": "preview/style.css" },
+    { "source": "preview/adapter.js", "path": "preview/adapter.js" },
+    { "source": "assets/Sumi.js", "path": "assets/Sumi.js" },
+    { "source": "assets/ink.png", "path": "assets/ink.png" },
+    { "source": "thumbnail.webp", "path": "thumbnail.webp" },
+    { "source": "LICENSE", "path": "LICENSE" }
+  ],
+  "exports": [
+    { "source": "qml/Widget.qml.tmpl", "path": "Widget.qml", "kind": "template" },
+    { "source": "qml/SumiCanvas.qml", "path": "SumiCanvas.qml", "kind": "file" },
+    { "source": "qml/InkPath.js", "path": "InkPath.js", "kind": "file" },
+    { "source": "assets/Sumi.js", "path": "Sumi.js", "kind": "file" },
+    { "source": "assets/ink.png", "path": "ink.png", "kind": "file" },
+    { "source": "qml/shell.qml", "path": "shell.qml", "kind": "file" },
+    { "source": "README.md", "path": "README.md", "kind": "file" },
+    { "source": "LICENSE", "path": "LICENSE", "kind": "file" }
+  ]
+}

@@ -1,0 +1,348 @@
+// SPDX-License-Identifier: 0BSD
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls.Basic as Controls
+
+Item {
+    id: root
+    readonly property int desktopColumn: 1
+    readonly property int grid: {{grid}}
+    readonly property color red: {{red}}
+    readonly property int sleepAfter: {{sleepAfter}}
+    readonly property int pawLight: {{pawLight}}
+    readonly property bool reducedMotion: {{reducedMotion}}
+
+    property var clips: ["", "", ""]
+    property int editing: -1
+    readonly property bool compact: width <= 600
+    readonly property color ink: "#1a191b"
+    readonly property string mono: "monospace"
+
+    implicitWidth: 736
+    implicitHeight: 418
+    clip: true
+    focus: true
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Sumi Koi"
+    Accessible.description: "Space to toss the yarn, P to pet Sumi, 1 to 3 to open a koi."
+
+    function openClip(index: int): void {
+        if (editing === index) {
+            closeClip();
+            return;
+        }
+
+        editing = index;
+        slip.rightSide = scene.catOnLeft;
+        field.text = clips[index];
+        field.forceActiveFocus();
+        field.selectAll();
+        scene.bring(index);
+    }
+
+    function closeClip(): void {
+        editing = -1;
+        field.clear();
+        root.forceActiveFocus();
+    }
+
+    function store(index: int, text: string): void {
+        if (index < 0) {
+            scene.feedback("All three fish are full");
+            return;
+        }
+
+        const next = clips.slice();
+        next[index] = text;
+        clips = next;
+        closeClip();
+
+        if (text) {
+            scene.celebrate(index);
+            scene.feedback("Pull down to copy");
+        } else {
+            scene.feedback("Clip removed");
+        }
+    }
+
+    function addText(text: string, target: int): void {
+        if (!text.trim()) return;
+
+        const index = clips[target] === "" ? target : clips.indexOf("");
+        store(index, text.replace(/\r\n?/g, "\n"));
+    }
+
+    function copyClip(index: int): void {
+        clipboard.text = clips[index];
+        clipboard.selectAll();
+        clipboard.copy();
+        clipboard.clear();
+        closeClip();
+        scene.feedback("Copied");
+    }
+
+    Keys.onPressed: event => {
+        if (editing >= 0) {
+            if (event.key === Qt.Key_Escape && !field.inputMethodComposing) {
+                closeClip();
+                event.accepted = true;
+            }
+            return;
+        }
+
+        if (event.matches(StandardKey.Paste)) {
+            clipboard.paste();
+            addText(clipboard.text, -1);
+            clipboard.clear();
+        } else if (event.modifiers !== Qt.NoModifier) {
+            return;
+        } else if (event.key === Qt.Key_Space) {
+            scene.toss();
+        } else if (event.key === Qt.Key_P) {
+            scene.pet();
+        } else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_3) {
+            openClip(event.key - Qt.Key_1);
+        } else {
+            return;
+        }
+
+        event.accepted = true;
+    }
+
+    TextEdit {
+        id: clipboard
+        visible: false
+        textFormat: TextEdit.PlainText
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        color: "#fafaf9"
+    }
+
+    Canvas {
+        anchors.fill: parent
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onPaint: {
+            const pen = getContext("2d");
+            pen.reset();
+            pen.clearRect(0, 0, width, height);
+            pen.scale(width, height);
+
+            const fade = pen.createRadialGradient(0.5, 0.5, 0.1, 0.5, 0.5, 0.49);
+            fade.addColorStop(0, "#0e392a29");
+            fade.addColorStop(1, "#04392a29");
+            pen.fillStyle = fade;
+
+            for (let x = 0; x < width; x += root.grid) {
+                pen.fillRect(x / width, 0, 1 / width, 1);
+            }
+
+            for (let y = 0; y < height; y += root.grid) {
+                pen.fillRect(0, y / height, 1, 1 / height);
+            }
+        }
+    }
+
+    SumiCanvas {
+        id: scene
+        anchors.fill: parent
+        red: root.red
+        pawLight: root.pawLight
+        sleepAfter: root.sleepAfter
+        reducedMotion: root.reducedMotion
+        clips: root.clips
+        editing: root.editing
+        onOpenClip: index => root.openClip(index)
+        onCopyClip: index => root.copyClip(index)
+        onDismissClip: root.closeClip()
+    }
+
+    DropArea {
+        anchors.fill: parent
+        enabled: root.editing < 0
+        onEntered: drag => drag.accepted = drag.hasText
+        onDropped: drop => {
+            if (!drop.hasText || !drop.text.trim()) return;
+
+            root.addText(drop.text, scene.fishAt(drop.x, drop.y));
+            drop.accept(Qt.CopyAction);
+        }
+    }
+
+    component Caption: Row {
+        id: caption
+        required property string label
+        required property color ink
+        property real limit: root.width
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: root.height * (root.width <= 375 ? 0.05 : 0.074)
+        spacing: 7
+
+        Rectangle {
+            width: 5
+            height: 5
+            radius: 2.5
+            color: root.red
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Text {
+            width: Math.min(implicitWidth, caption.limit - 12)
+            text: caption.label
+            color: caption.ink
+            font.family: root.mono
+            font.pixelSize: root.width <= 375 ? 11 : 12
+            elide: Text.ElideRight
+        }
+    }
+
+    Caption {
+        anchors.left: parent.left
+        anchors.leftMargin: root.width * 0.068
+        visible: root.editing < 0 && !!scene.hint
+        label: scene.hint
+        ink: scene.readyToCopy ? root.red : root.ink
+        limit: root.width * 0.54
+    }
+
+    Caption {
+        anchors.right: parent.right
+        anchors.rightMargin: root.width * 0.068
+        visible: !root.compact || root.editing < 0
+        label: scene.catches + (scene.catches === 1 ? " catch" : " catches")
+        ink: "#615e61"
+    }
+
+    component ActionButton: Controls.Button {
+        id: button
+        padding: 0
+        width: implicitContentWidth
+        height: 36
+        font.family: root.mono
+        font.pixelSize: 12
+        background: Rectangle {
+            color: "transparent"
+            border.width: button.activeFocus ? 1 : 0
+            border.color: root.red
+        }
+        contentItem: Text {
+            text: button.text
+            font: button.font
+            color: {
+                if (!button.enabled) return "#908b81";
+                if (button.hovered) return root.ink;
+
+                return button.highlighted ? root.red : "#686465";
+            }
+            verticalAlignment: Text.AlignVCenter
+        }
+    }
+
+    Rectangle {
+        id: slip
+        property bool rightSide: false
+        readonly property int margin: root.compact ? 8 : Math.round(root.width * 0.03)
+        readonly property int inset: root.compact ? 8 : 14
+        readonly property string saved: root.clips[root.editing] ?? ""
+        visible: root.editing >= 0
+        width: root.compact ? root.width - 16 : Math.min(250, root.width * 0.28)
+        height: root.compact ? 50 : 122
+        x: !root.compact && rightSide ? root.width - width - margin : margin
+        y: {
+            if (root.compact) return root.height - height - 4;
+
+            return rightSide ? root.height * 0.21 : Math.min(164, root.width * 0.17 + 43);
+        }
+        color: "#fffdf6"
+        border.color: "#24462e1b"
+
+        Rectangle {
+            visible: !root.compact
+            width: 6
+            height: 6
+            radius: 3
+            color: root.red
+            x: slip.rightSide ? 10 : Math.min(slip.width - 14, 59 + 59 * root.editing - slip.x)
+            y: -2
+        }
+
+        Controls.ScrollView {
+            id: scroll
+            x: slip.inset
+            y: root.compact ? 4 : 12
+            width: slip.width - 2 * slip.inset - (root.compact ? actions.width + 7 : 0)
+            height: root.compact ? 42 : 62
+            clip: true
+            contentWidth: availableWidth
+            Controls.ScrollBar.horizontal.policy: Controls.ScrollBar.AlwaysOff
+
+            Controls.TextArea {
+                id: field
+                width: scroll.availableWidth
+                padding: 0
+                background: null
+                color: root.ink
+                selectionColor: "#f3d3cc"
+                selectedTextColor: root.ink
+                placeholderText: "Type or paste text…"
+                placeholderTextColor: "#686465"
+                textFormat: TextEdit.PlainText
+                wrapMode: TextEdit.Wrap
+                selectByMouse: true
+                font.family: root.mono
+                font.pixelSize: 13
+                Accessible.name: "Text to keep"
+
+                Keys.onPressed: event => {
+                    if (field.inputMethodComposing || (event.modifiers & Qt.ShiftModifier)) return;
+                    if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter) return;
+
+                    if (keep.enabled) keep.clicked();
+                    event.accepted = true;
+                }
+            }
+        }
+
+        Rectangle {
+            visible: !root.compact
+            x: slip.inset
+            y: 82
+            width: slip.width - 2 * slip.inset
+            height: 1
+            color: "#21513717"
+        }
+
+        Row {
+            id: actions
+            anchors.right: parent.right
+            anchors.rightMargin: slip.inset
+            y: root.compact ? 7 : 83
+            spacing: root.compact ? 7 : 16
+
+            ActionButton {
+                visible: !!slip.saved
+                text: "Remove"
+                onClicked: root.store(root.editing, "")
+            }
+
+            ActionButton {
+                text: "Cancel"
+                onClicked: root.closeClip()
+            }
+
+            ActionButton {
+                id: keep
+                highlighted: true
+                font.weight: Font.DemiBold
+                enabled: !!field.text.trim()
+                text: slip.saved && field.text === slip.saved ? "Copy" : "Keep"
+                onClicked: {
+                    if (field.text === slip.saved) root.copyClip(root.editing);
+                    else root.store(root.editing, field.text);
+                }
+            }
+        }
+    }
+}
